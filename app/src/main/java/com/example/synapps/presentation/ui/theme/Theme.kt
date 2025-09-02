@@ -1,6 +1,5 @@
-package com.example.synapps.ui.theme
+package com.example.synapps.presentation.ui.theme
 
-import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme

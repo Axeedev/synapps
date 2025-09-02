@@ -1,4 +1,4 @@
-package com.example.synapps.ui.theme
+package com.example.synapps.presentation.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
