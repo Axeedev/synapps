@@ -1,0 +1,86 @@
+package com.example.synapps.presentation.screens.books
+
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FabPosition
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.example.synapps.R
+import com.example.synapps.presentation.screens.fragments.CardBook
+
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BooksScreen(
+    modifier: Modifier = Modifier,
+    onFabClicked: () -> Unit,
+    onBookClicked: (String) -> Unit,
+    viewModel: BooksViewModel = hiltViewModel()
+) {
+    val state = viewModel.state.collectAsState()
+    val currState = state.value
+
+    when (currState) {
+        BooksViewModel.ScreenState.Initial -> {
+
+        }
+
+        is BooksViewModel.ScreenState.Loaded -> {
+            Scaffold(
+                modifier = modifier,
+                topBar = {
+                    TopAppBar(
+                        title = {
+                            Text(
+                                text = "Мои книги"
+                            )
+                        }
+                    )
+                },
+                floatingActionButton = {
+                    FloatingActionButton(
+                        shape = CircleShape,
+                        containerColor = MaterialTheme.colorScheme.secondary,
+                        contentColor = MaterialTheme.colorScheme.primary,
+                        onClick = {
+                            onFabClicked.invoke()
+                        }
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.add),
+                            contentDescription = "Add book"
+                        )
+                    }
+                },
+                floatingActionButtonPosition = FabPosition.Center
+            ) { paddingValues ->
+
+                LazyColumn(
+                    contentPadding = paddingValues
+                ) {
+                    items(currState.books, key = {it.id}) {book ->
+                        CardBook(
+                            bookWithCards = book,
+                            onBookClicked = {
+                                onBookClicked.invoke(book.id)
+                            }
+                        )
+                    }
+
+                }
+            }
+        }
+    }
+
+}

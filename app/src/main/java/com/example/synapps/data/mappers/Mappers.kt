@@ -1,0 +1,100 @@
+package com.example.synapps.data.mappers
+
+import com.example.synapps.data.local.dbmodels.BookEntity
+import com.example.synapps.data.local.dbmodels.CardEntity
+import com.example.synapps.data.remote.dtos.AuthorDto
+import com.example.synapps.data.remote.dtos.BookDto
+import com.example.synapps.data.remote.dtos.BookInfoDto
+import com.example.synapps.data.remote.dtos.CardDto
+import com.example.synapps.data.remote.dtos.GenreDto
+import com.example.synapps.data.remote.dtos.ReferenceDto
+import com.example.synapps.data.remote.dtos.TagDto
+import com.example.synapps.domain.entities.Author
+import com.example.synapps.domain.entities.Book
+import com.example.synapps.domain.entities.BookWithCards
+import com.example.synapps.domain.entities.Card
+import com.example.synapps.domain.entities.Genre
+import com.example.synapps.domain.entities.Reference
+import com.example.synapps.domain.entities.Tag
+
+fun AuthorDto.toAuthor() = Author(
+    id = id,
+    firstName = firstName,
+    lastName = lastName
+)
+
+fun BookInfoDto.toBookWithCards() = BookWithCards(
+    id = id,
+    title = title,
+    editionNumber = editionNumber,
+    year = year,
+    publisher = publisher,
+    language = language,
+    pages = pages,
+    cards = cards.map { it.toCard() },
+    authors = authors.map { it.toAuthor() },
+    genres = genres.map { it.toGenre() }
+)
+fun GenreDto.toGenre() = Genre(
+    id = id,
+    name = name,
+    description = description
+)
+
+fun CardDto.toCard() = Card(
+    id = id,
+    type = type,
+    context = context,
+    references = references.toReference()
+)
+
+fun ReferenceDto.toReference() = Reference(
+    pages = pages,
+    originalTexts = originalTexts,
+)
+
+fun TagDto.toTag() = Tag(
+    id = id,
+    type = type,
+    name = name,
+    description = description
+)
+
+fun BookDto.toBookEntity() = BookEntity(
+    id = id,
+    title = title,
+    editionNumber = editionNumber,
+    year = year,
+    publisher = publisher,
+    authors = authors,
+    genres = genres
+)
+
+fun BookEntity.toBook() = Book(
+    id = id,
+    title = title,
+    editionNumber = editionNumber,
+    year = year,
+    publisher = publisher,
+    authors = authors,
+    genres = genres
+)
+fun CardEntity.toCard() = Card(
+    id = id,
+    type = type,
+    context = content,
+    references = Reference(listOf(), listOf())
+)
+fun CardDto.toEntity(bookId: String) = CardEntity(
+    id = id,
+    bookId = bookId,
+    type = type,
+    content = context
+)
+fun Card.toEntity() = CardEntity(
+    id = TODO(),
+    bookId = TODO(),
+    type = TODO(),
+    content = TODO(),
+    isFavourite = TODO()
+)
