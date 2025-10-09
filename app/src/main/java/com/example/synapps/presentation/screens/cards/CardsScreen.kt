@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
@@ -38,7 +37,9 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.example.synapps.R
 import com.example.synapps.domain.entities.Card
+import com.example.synapps.domain.entities.Type
 import com.example.synapps.presentation.other_icons.CustomIcons
+import com.example.synapps.utils.toFirstUppercase
 import com.spartapps.swipeablecards.state.rememberSwipeableCardsState
 import com.spartapps.swipeablecards.ui.SwipeableCardDirection
 import com.spartapps.swipeablecards.ui.SwipeableCardsFactors
@@ -196,11 +197,25 @@ fun TestCard(
         ) {
             Card(
                 shape = RoundedCornerShape(40.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFE6A63F))
+                colors = CardDefaults.cardColors(
+                    containerColor = when(card.type) {
+                        Type.THESIS -> {
+                            Color(0XFF708DEE)
+                        }
+
+                        Type.CONCEPT -> {
+                            Color(0xFFB784C6)
+                        }
+
+                        Type.IDEA -> {
+                            Color(0XFFE6A63F)
+                        }
+                    }
+                )
             ) {
                 Text(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                    text = card.type,
+                    text = card.type.type.toFirstUppercase(),
                     color = MaterialTheme.colorScheme.background,
                     fontSize = 12.sp
                 )
@@ -215,12 +230,14 @@ fun TestCard(
             Spacer(modifier = Modifier.size(16.dp))
             Text(
                 text = "© ${card.author}",
-                fontSize = 18.sp
+                fontSize = 18.sp,
+                color = MaterialTheme.colorScheme.tertiary
             )
 
             Text(
                 text = card.bookTitle,
-                fontSize = 12.sp
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onTertiary
             )
 
 

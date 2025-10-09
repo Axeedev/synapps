@@ -49,6 +49,8 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.example.synapps.R
 import com.example.synapps.domain.entities.Card
+import com.example.synapps.domain.entities.Type
+import com.example.synapps.utils.toFirstUppercase
 
 @Composable
 fun FavouritesScreen(
@@ -83,77 +85,80 @@ fun FavouritesScreen(
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                     contentPadding = paddingValues
                 ) {
-                    item{
+                    item {
 
                         SearchField(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .padding(horizontal = 4.dp)
                                 .clip(RoundedCornerShape(10.dp)),
                             value = currentState.query
                         ) {
-                            viewModel.processCommand(FavouritesViewModel.FavouritesCommand.InputQuery(it))
+                            viewModel.processCommand(
+                                FavouritesViewModel.FavouritesCommand.InputQuery(
+                                    it
+                                )
+                            )
                         }
                         Spacer(Modifier.size(16.dp))
                         Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 4.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ){
-                            FilterChip(
-                                colors = FilterChipDefaults.filterChipColors(
-                                    containerColor = MaterialTheme.colorScheme.background,
-                                    labelColor = MaterialTheme.colorScheme.onBackground
-                                ),
-                                shape = RoundedCornerShape(48.dp),
-                                selected = false,
-                                onClick = {
+                        ) {
+                            currentState.filterTypes.forEach {(type, isSelected) ->
+                                FilterChip(
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        containerColor = MaterialTheme.colorScheme.background,
+                                        labelColor = MaterialTheme.colorScheme.onBackground,
+                                        selectedLabelColor = MaterialTheme.colorScheme.background,
+                                        selectedContainerColor = when(type) {
+                                            Type.THESIS -> {
+                                                Color(0XFF708DEE)
+                                            }
 
-                                },
-                                label = {
-                                    Text(
-                                        text = "Цитата"
-                                    )
-                                }
-                            )
-                            FilterChip(
-                                colors = FilterChipDefaults.filterChipColors(
-                                containerColor = MaterialTheme.colorScheme.background,
-                                labelColor = MaterialTheme.colorScheme.onBackground
-                            ),
-                                selected = false,
-                                shape = RoundedCornerShape(48.dp),
-                                onClick = {
+                                            Type.CONCEPT -> {
+                                                Color(0xFFB784C6)
+                                            }
 
-                                },
-                                label = {
-                                    Text(
-                                        text = "Тезис"
-                                    )
-                                }
-                            )
-                            FilterChip(colors = FilterChipDefaults.filterChipColors(
-                                containerColor = MaterialTheme.colorScheme.background,
-                                labelColor = MaterialTheme.colorScheme.onBackground
-                            ),
-                                selected = false,
-                                shape = RoundedCornerShape(48.dp),
-                                onClick = {
+                                            Type.IDEA -> {
+                                                Color(0XFFE6A63F)
+                                            }
+                                        }
+                                    ),
+                                    shape = RoundedCornerShape(48.dp),
+                                    selected = isSelected,
+                                    onClick = {
+                                        viewModel.processCommand(
+                                            FavouritesViewModel.FavouritesCommand.ToggleType(type)
+                                        )
+                                    },
+                                    label = {
+                                        Text(
+                                            text = type.type.toFirstUppercase()
+                                        )
+                                    }
+                                )
+                            }
 
-                                },
-                                label = {
-                                    Text(
-                                        text = "Концепция"
-                                    )
-                                }
-                            )
                         }
 
                     }
                     items(currentState.favouriteCards, key = { it.id }) { card ->
                         TestCard(
-                            card = card
+                            card = card,
+                            onDeleteCardClicked = {
+                                viewModel.processCommand(
+                                    FavouritesViewModel.FavouritesCommand.RemoveFromFavourites(
+                                        card.id,
+                                        card.isFavourite
+                                    )
+                                )
+                            }
                         )
                     }
                 }
-
 
 
             }
@@ -171,9 +176,9 @@ fun FavouritesScreen(
 @Composable
 fun TestCard(
     modifier: Modifier = Modifier,
-    card: Card
-
-    ) {
+    card: Card,
+    onDeleteCardClicked: (Card) -> Unit,
+) {
     var expanded by remember { mutableStateOf(false) }
     ElevatedCard(
         modifier = modifier,
@@ -187,7 +192,9 @@ fun TestCard(
             modifier = Modifier
                 .fillMaxWidth()
         ) {
-            LeftSign()
+            LeftSign(
+                type = card.type
+            )
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -203,21 +210,23 @@ fun TestCard(
                 Spacer(modifier = Modifier.size(16.dp))
                 Text(
                     text = "© ${card.author}",
-                    fontSize = 18.sp
+                    fontSize = 18.sp,
+                    color = MaterialTheme.colorScheme.tertiary
                 )
                 Text(
                     text = card.bookTitle,
-                    fontSize = 12.sp
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onTertiary
                 )
             }
             Box(
                 modifier = Modifier
                     .padding(all = 16.dp)
-            ){
+            ) {
                 Icon(
                     modifier = Modifier
                         .clip(CircleShape)
-                        .clickable{
+                        .clickable {
                             expanded = !expanded
                         },
                     painter = painterResource(R.drawable.more_horiz),
@@ -231,15 +240,16 @@ fun TestCard(
                     }
                 ) {
                     DropdownMenuItem(
-                        text= {
+                        text = {
                             Text("Удалить")
                         },
                         onClick = {
+                            onDeleteCardClicked.invoke(card)
                             expanded = !expanded
                         }
                     )
                     DropdownMenuItem(
-                        text= {
+                        text = {
                             Text("Поделиться")
                         },
                         onClick = {
@@ -256,14 +266,28 @@ fun TestCard(
 
 @Composable
 private fun LeftSign(
-
+    type: Type
 ) {
     Card(
         modifier = Modifier
             .padding(top = 36.dp)
             .sizeIn(minHeight = 15.dp, minWidth = 8.dp)
             .clip(RoundedCornerShape(topEnd = 16.dp, bottomEnd = 16.dp))
-            .background(Color(0xFFB784C6)),
+            .background(
+                when (type) {
+                    Type.THESIS -> {
+                        Color(0XFF708DEE)
+                    }
+
+                    Type.CONCEPT -> {
+                        Color(0xFFB784C6)
+                    }
+
+                    Type.IDEA -> {
+                        Color(0XFFE6A63F)
+                    }
+                }
+            ),
         shape = RoundedCornerShape(topEnd = 16.dp, bottomEnd = 16.dp),
         colors = CardDefaults.cardColors(
             contentColor = Color.Transparent,
@@ -283,14 +307,14 @@ fun SearchField(
     TextField(
         modifier = modifier,
         value = value,
-        onValueChange = {onValueChange.invoke(it)},
+        onValueChange = { onValueChange.invoke(it) },
         colors = TextFieldDefaults.colors(
             unfocusedIndicatorColor = Color.Transparent,
             focusedIndicatorColor = Color.Transparent,
             focusedContainerColor = Color(0xFFEEEEEF),
             unfocusedContainerColor = Color(0xFFEEEEEF),
             cursorColor = Color(0XFF838388),
-            ),
+        ),
         textStyle = TextStyle(color = MaterialTheme.colorScheme.onBackground),
         label = {
             Text(

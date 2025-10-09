@@ -2,7 +2,7 @@ package com.example.synapps.domain.entities
 
 data class Card(
     val id: String,
-    val type: String,
+    val type: Type,
     val context: String,
     val bookTitle: String,
     val author: String,

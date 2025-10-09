@@ -17,6 +17,7 @@ import com.example.synapps.domain.entities.Card
 import com.example.synapps.domain.entities.Genre
 import com.example.synapps.domain.entities.Reference
 import com.example.synapps.domain.entities.Tag
+import com.example.synapps.domain.entities.Type
 
 fun AuthorDto.toAuthor() = Author(
     id = id,
@@ -76,7 +77,7 @@ fun BookEntity.toBook() = Book(
 )
 fun CardWithBookEntity.toCard() = Card(
     id = card.id,
-    type = card.type,
+    type = Type.valueOf(card.type.uppercase()),
     context = card.content,
     references = Reference(listOf(), listOf()),
     isFavourite = card.isFavourite,
