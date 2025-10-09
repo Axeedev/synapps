@@ -4,5 +4,8 @@ data class Card(
     val id: String,
     val type: String,
     val context: String,
-    val references: Reference
+    val bookTitle: String,
+    val author: String,
+    val references: Reference,
+    val isFavourite: Boolean
 )

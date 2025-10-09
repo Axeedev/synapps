@@ -9,7 +9,7 @@ import com.example.synapps.data.local.dbmodels.CardEntity
 
 @Database(
     entities = [BookEntity::class, CardEntity::class],
-    version = 1
+    version = 4
 )
 abstract class BooksDatabase : RoomDatabase(){
 

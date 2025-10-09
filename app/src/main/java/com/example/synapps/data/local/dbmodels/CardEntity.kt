@@ -11,7 +11,7 @@ import java.util.UUID
     foreignKeys = [
         ForeignKey(
             entity = BookEntity::class,
-            parentColumns = ["id"],
+            parentColumns = ["bookId"],
             childColumns = ["bookId"],
             onDelete = ForeignKey.CASCADE
         )

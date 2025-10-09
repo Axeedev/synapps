@@ -6,6 +6,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import com.example.synapps.data.local.dbmodels.BookEntity
 import com.example.synapps.data.local.dbmodels.CardEntity
+import com.example.synapps.data.local.dbmodels.CardWithBookEntity
 import kotlinx.coroutines.flow.Flow
 
 
@@ -15,11 +16,15 @@ interface BooksDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertCards(cards: List<CardEntity>)
 
+    @Query(
+        """SELECT cards.*, books.title, books.authors 
+        FROM cards INNER JOIN books on cards.bookId == books.bookId
+        WHERE cards.bookId == :bookId
+        """)
+    fun getCardsOfBook(bookId: String) : Flow<List<CardWithBookEntity>>
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertBooks(books: List<BookEntity>)
-
-    @Query("SELECT * FROM cards WHERE bookId = :bookId")
-    fun getCardsOfBook(bookId: String) : Flow<List<CardEntity>>
 
     @Query("SELECT * FROM books")
     fun getAllBooks() : Flow<List<BookEntity>>
@@ -27,8 +32,26 @@ interface BooksDao {
     @Query("UPDATE cards SET isFavourite = :isFavourite WHERE id = :cardId")
     suspend fun changeFavouriteState(cardId: String, isFavourite: Boolean)
 
-    @Query("SELECT * FROM cards WHERE isFavourite = 1")
-    fun getFavouriteCards() : Flow<List<CardEntity>>
+    @Query("""
+        SELECT cards.*, books.title, books.authors 
+        FROM cards INNER JOIN books on cards.bookId == books.bookId
+        WHERE cards.isFavourite = 1
+    """)
+    fun getFavouriteCards() : Flow<List<CardWithBookEntity>>
 
+    @Query("""
+        SELECT cards.*, books.title, books.authors 
+        FROM cards INNER JOIN books on cards.bookId == books.bookId
+        WHERE type in (:topics)
+        """)
+    fun getFavouriteCardsByTopics(topics: List<String>): Flow<List<CardWithBookEntity>>
+
+    @Query("""
+        SELECT cards.*, books.title, books.authors
+        FROM cards INNER JOIN books on cards.bookId == books.bookId
+        WHERE content LIKE '%'|| :query || '%' OR authors LIKE '%' || :query || '%'
+        OR type LIKE '%' || :query || '%' OR title LIKE '%' || :query || '%'
+    """)
+    fun searchFavouriteCards(query: String) : Flow<List<CardWithBookEntity>>
 
 }

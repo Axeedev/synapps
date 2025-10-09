@@ -76,7 +76,8 @@ fun MainScreen(
                                 }
                                 2 -> {
                                     Icon(
-                                        modifier = Modifier.size(35.dp),
+                                        modifier = Modifier.size(35.dp)
+                                            .clickable{onFavouriteClicked.invoke()},
                                         imageVector = CustomIcons.Bookmark,
                                         contentDescription = ""
                                     )

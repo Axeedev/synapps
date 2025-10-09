@@ -6,6 +6,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.synapps.presentation.screens.books.BooksScreen
 import com.example.synapps.presentation.screens.cards.CardsScreen
+import com.example.synapps.presentation.screens.favourites.FavouritesScreen
 import com.example.synapps.presentation.screens.main.MainScreen
 
 
@@ -31,7 +32,7 @@ fun AppNavGraph() {
             })
         }
         composable(Screen.Saved.route) {
-
+            FavouritesScreen()
         }
         composable(Screen.Cards.route) {
             val id = it.arguments?.getString("id") ?: throw Exception("no id given")

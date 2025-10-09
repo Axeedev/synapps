@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
@@ -36,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.example.synapps.R
+import com.example.synapps.domain.entities.Card
 import com.example.synapps.presentation.other_icons.CustomIcons
 import com.spartapps.swipeablecards.state.rememberSwipeableCardsState
 import com.spartapps.swipeablecards.ui.SwipeableCardDirection
@@ -132,7 +134,13 @@ fun CardsScreen(
                         onSwipe = { card, direction ->
                             when (direction) {
                                 SwipeableCardDirection.Right -> {
-                                    viewModel.processCommand(CardsViewModel.CardsScreenCommand.AddToFavourites(card))
+                                    viewModel.processCommand(
+                                        CardsViewModel.CardsScreenCommand.SwipeCard(
+                                            direction = CardsViewModel.Direction.RIGHT,
+                                            card = card,
+                                            index = state.currentCardIndex
+                                        )
+                                    )
                                 }
 
                                 SwipeableCardDirection.Left -> {
@@ -147,10 +155,7 @@ fun CardsScreen(
                         items(stateValue.cards) { card, index, offset ->
 
                             TestCard(
-                                text = card.context,
-                                author = card.type,
-                                bookName = "Глава 3 • Почему экзетенциализм не всегда стоит анализировать • с 23",
-                                index = index
+                                card =  card
                             )
                             Log.d("CardsViewModel", card.toString())
 
@@ -158,7 +163,10 @@ fun CardsScreen(
                     }
 
                     Spacer(modifier = Modifier.weight(1f))
-                    BottomPanel()
+                    BottomPanel(
+                        currentIndex = stateValue.currentCardIndex,
+                        listSize = stateValue.size
+                    )
                 }
             }
         }
@@ -169,10 +177,7 @@ fun CardsScreen(
 @Composable
 fun TestCard(
     modifier: Modifier = Modifier,
-    text: String,
-    author: String,
-    bookName: String,
-    index: Int
+    card: Card
 
 ) {
     ElevatedCard(
@@ -194,14 +199,14 @@ fun TestCard(
                 colors = CardDefaults.cardColors(containerColor = Color(0xFFE6A63F))
             ) {
                 Text(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    text = "Цитата",
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                    text = card.type,
                     color = MaterialTheme.colorScheme.background,
                     fontSize = 12.sp
                 )
             }
             Spacer(modifier = Modifier.size(16.dp))
-            text.chunked(28).forEach {
+            card.context.chunked(28).forEach {
                 Text(
                     text = it,
                     fontSize = 20.sp
@@ -209,12 +214,12 @@ fun TestCard(
             }
             Spacer(modifier = Modifier.size(16.dp))
             Text(
-                text = "© $author",
+                text = "© ${card.author}",
                 fontSize = 18.sp
             )
 
             Text(
-                text = bookName,
+                text = card.bookTitle,
                 fontSize = 12.sp
             )
 
@@ -226,7 +231,9 @@ fun TestCard(
 
 @Composable
 fun BottomPanel(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    currentIndex: Int,
+    listSize: Int
 ) {
     Row(
         modifier = modifier
@@ -250,7 +257,7 @@ fun BottomPanel(
         Text(
             modifier = Modifier
                 .align(Alignment.CenterVertically),
-            text = "20/50"
+            text = "$currentIndex/$listSize"
         )
 
         ElevatedCard(

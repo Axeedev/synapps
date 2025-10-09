@@ -21,17 +21,17 @@ import javax.inject.Inject
 class BooksRepositoryImpl @Inject constructor(
     private val api: ApiService,
     private val dao: BooksDao
-): BooksRepository {
+) : BooksRepository {
     override fun getBooks(): Flow<List<Book>> {
-        return dao.getAllBooks().map {list ->
+        return dao.getAllBooks().map { list ->
             list.map {
                 it.toBook()
             }
         }
     }
 
-    override suspend fun addToFavourites(cardId: String, isFavourite: Boolean) {
-        dao.changeFavouriteState(cardId, isFavourite)
+    override suspend fun changeFavouriteState(cardId: String, isFavourite: Boolean) {
+        dao.changeFavouriteState(cardId, !isFavourite)
     }
 
     override fun getFavouriteCards(): Flow<List<Card>> {
@@ -42,8 +42,16 @@ class BooksRepositoryImpl @Inject constructor(
         }
     }
 
+    override fun getCardsByTopics(topics: List<String>): Flow<List<Card>> {
+        return dao.getFavouriteCardsByTopics(topics).map { list ->
+            list.map {
+                it.toCard()
+            }
+        }
+    }
+
     override fun getCardsOfBook(bookId: String): Flow<List<Card>> {
-        return dao.getCardsOfBook(bookId).map {list ->
+        return dao.getCardsOfBook(bookId).map { list ->
             list.map {
                 it.toCard().also {
                     Log.d("CardsViewModel", it.toString())
@@ -61,16 +69,24 @@ class BooksRepositoryImpl @Inject constructor(
         dao.insertCards(cards)
     }
 
-    private fun getMappedCards(response: BookInfoDto): List<CardEntity>{
+    private fun getMappedCards(response: BookInfoDto): List<CardEntity> {
         val bookId = response.id
         return response.cards.map {
             it.toEntity(bookId)
         }
     }
 
-    private fun getMappedBooks(response: BooksResponse) : List<BookEntity>{
+    private fun getMappedBooks(response: BooksResponse): List<BookEntity> {
         return response.books.map {
             it.toBookEntity()
+        }
+    }
+
+    override fun searchCardsByQuery(query: String): Flow<List<Card>> {
+        return dao.searchFavouriteCards(query).map {list ->
+            list.map {
+                it.toCard()
+            }
         }
     }
 

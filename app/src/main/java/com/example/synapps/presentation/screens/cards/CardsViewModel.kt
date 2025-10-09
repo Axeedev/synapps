@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.synapps.domain.entities.Card
+import com.example.synapps.domain.usecases.ChangeFavouriteStateUseCase
 import com.example.synapps.domain.usecases.GetCardsOfBookUseCase
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -13,6 +14,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 
 @HiltViewModel(
@@ -20,6 +23,7 @@ import kotlinx.coroutines.flow.onEach
 )
 class CardsViewModel @AssistedInject constructor(
     private val getCardsOfBookUseCase: GetCardsOfBookUseCase,
+    private val changeFavouriteStateUseCase: ChangeFavouriteStateUseCase,
     @Assisted("bookId") private val bookId: String
 ) : ViewModel() {
 
@@ -30,25 +34,51 @@ class CardsViewModel @AssistedInject constructor(
 
     init {
         getCardsOfBookUseCase(bookId)
-            .onEach{ list ->
+            .onEach { list ->
                 Log.d("CardsViewModel", list.joinToString(", "))
-                _state.value = ScreenState.Loaded(list)
+                _state.value = ScreenState.Loaded(list, 0)
             }.launchIn(viewModelScope)
     }
 
     fun processCommand(
         cardsScreenCommand: CardsScreenCommand
-    ){
-        when(cardsScreenCommand) {
-            is CardsScreenCommand.AddToFavourites -> {
+    ) {
+        when (cardsScreenCommand) {
+            is CardsScreenCommand.SwipeCard -> {
+                _state.update { prev ->
+                    if (prev is ScreenState.Loaded){
+                        prev.copy(currentCardIndex = cardsScreenCommand.index + 1)
+                    }else{
+                        prev
+                    }
+                }
+                viewModelScope.launch {
+                    when (cardsScreenCommand.direction) {
+                        Direction.LEFT -> {
+
+                        }
+                        Direction.RIGHT -> {
+                            changeFavouriteStateUseCase(
+                                cardId = cardsScreenCommand.card.id,
+                                isFavourite = cardsScreenCommand.card.isFavourite
+                            )
+                        }
+                    }
+                }
 
             }
         }
     }
 
-    sealed interface CardsScreenCommand{
+    sealed interface CardsScreenCommand {
 
-        data class AddToFavourites(val card: Card) : CardsScreenCommand
+
+        data class SwipeCard(
+            val direction: Direction,
+            val card: Card,
+            val index: Int
+        ) : CardsScreenCommand
+
 
     }
 
@@ -57,14 +87,21 @@ class CardsViewModel @AssistedInject constructor(
         data object Initial : ScreenState
 
         data class Loaded(
-            val cards: List<Card>
-        ) : ScreenState
+            val cards: List<Card>,
+            val currentCardIndex: Int
+        ) : ScreenState {
+            val size = cards.size
+        }
     }
 
     @AssistedFactory
-    interface Factory{
+    interface Factory {
         fun create(
             @Assisted("bookId") bookId: String
-        ) : CardsViewModel
+        ): CardsViewModel
+    }
+
+    enum class Direction {
+        LEFT, RIGHT
     }
 }

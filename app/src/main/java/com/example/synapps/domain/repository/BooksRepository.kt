@@ -9,9 +9,10 @@ interface BooksRepository {
     fun getCardsOfBook(bookId: String) : Flow<List<Card>>
     fun getBooks() : Flow<List<Book>>
     fun getFavouriteCards() : Flow<List<Card>>
+    fun getCardsByTopics(topics: List<String>) : Flow<List<Card>>
+    fun searchCardsByQuery(query: String) : Flow<List<Card>>
 
-
-    suspend fun addToFavourites(cardId: String, isFavourite: Boolean)
+    suspend fun changeFavouriteState(cardId: String, isFavourite: Boolean)
     suspend fun updateBooksAndCards()
 
 

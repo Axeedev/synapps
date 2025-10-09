@@ -7,6 +7,6 @@ class ChangeFavouriteStateUseCase @Inject constructor(
     private val repository: BooksRepository
 ) {
     suspend operator fun invoke(cardId: String, isFavourite: Boolean){
-        repository.addToFavourites(cardId, isFavourite)
+        repository.changeFavouriteState(cardId, isFavourite)
     }
 }
