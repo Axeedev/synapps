@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.PathFillType
 object CustomIcons {
 
 
@@ -48,6 +49,46 @@ object CustomIcons {
         }
 
     private var _Bookmark: ImageVector? = null
+
+
+
+    val BookmarkFilled: ImageVector
+        get() {
+            if (_BookmarkFilled != null) return _BookmarkFilled!!
+
+            _BookmarkFilled = ImageVector.Builder(
+                name = "BookmarkFilled",
+                defaultWidth = 15.dp,
+                defaultHeight = 15.dp,
+                viewportWidth = 15f,
+                viewportHeight = 15f
+            ).apply {
+                path(
+                    fill = SolidColor(Color.Black),
+                    pathFillType = PathFillType.EvenOdd
+                ) {
+                    moveTo(3.5f, 2f)
+                    curveTo(3.22386f, 2f, 3f, 2.22386f, 3f, 2.5f)
+                    verticalLineTo(13.5f)
+                    curveTo(3f, 13.6818f, 3.09864f, 13.8492f, 3.25762f, 13.9373f)
+                    curveTo(3.41659f, 14.0254f, 3.61087f, 14.0203f, 3.765f, 13.924f)
+                    lineTo(7.5f, 11.5896f)
+                    lineTo(11.235f, 13.924f)
+                    curveTo(11.3891f, 14.0203f, 11.5834f, 14.0254f, 11.7424f, 13.9373f)
+                    curveTo(11.9014f, 13.8492f, 12f, 13.6818f, 12f, 13.5f)
+                    verticalLineTo(2.5f)
+                    curveTo(12f, 2.22386f, 11.7761f, 2f, 11.5f, 2f)
+                    horizontalLineTo(3.5f)
+                    close()
+                }
+            }.build()
+
+            return _BookmarkFilled!!
+        }
+
+    private var _BookmarkFilled: ImageVector? = null
+
+
 
 
 }

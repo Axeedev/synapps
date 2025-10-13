@@ -42,16 +42,24 @@ interface BooksDao {
     @Query("""
         SELECT cards.*, books.title, books.authors 
         FROM cards INNER JOIN books on cards.bookId == books.bookId
-        WHERE type in (:topics)
+        WHERE type in (:topics) AND cards.isFavourite = 1
         """)
     fun getFavouriteCardsByTopics(topics: List<String>): Flow<List<CardWithBookEntity>>
 
     @Query("""
         SELECT cards.*, books.title, books.authors
         FROM cards INNER JOIN books on cards.bookId == books.bookId
-        WHERE content LIKE '%'|| :query || '%' OR authors LIKE '%' || :query || '%'
+        WHERE isFavourite = 1 AND content LIKE '%'|| :query || '%' OR authors LIKE '%' || :query || '%'
         OR type LIKE '%' || :query || '%' OR title LIKE '%' || :query || '%'
     """)
     fun searchFavouriteCards(query: String) : Flow<List<CardWithBookEntity>>
+
+    @Query("""
+        SELECT cards.*, books.title, books.authors
+        FROM cards JOIN books on cards.bookId == books.bookId
+        WHERE isFavourite = 1 AND type in (:topics) AND (content LIKE '%'|| :query || '%' OR authors LIKE '%' || :query || '%'
+        OR type LIKE '%' || :query || '%' OR title LIKE '%' || :query || '%')
+    """)
+    fun getFavouriteCardsByQueryAndTopics(query: String, topics: List<String>): Flow<List<CardWithBookEntity>>
 
 }

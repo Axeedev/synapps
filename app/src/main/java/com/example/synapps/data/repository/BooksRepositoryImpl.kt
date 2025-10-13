@@ -88,6 +88,19 @@ class BooksRepositoryImpl @Inject constructor(
                 it.toCard()
             }
         }
+
+    }
+
+    override fun getCardsByQueryAndTopics(
+        query: String,
+        topics: List<String>
+    ): Flow<List<Card>> {
+        return dao.getFavouriteCardsByQueryAndTopics(query, topics).map {list ->
+            list.map {
+                it.toCard()
+            }
+
+        }
     }
 
     override suspend fun updateBooksAndCards() {

@@ -6,14 +6,17 @@ import androidx.room.util.copy
 import com.example.synapps.domain.entities.Card
 import com.example.synapps.domain.entities.Type
 import com.example.synapps.domain.usecases.ChangeFavouriteStateUseCase
+import com.example.synapps.domain.usecases.GetCardsByQueryAndTopicsUseCase
 import com.example.synapps.domain.usecases.GetCardsByTopicsUseCase
 import com.example.synapps.domain.usecases.GetFavouriteCardsUseCase
 import com.example.synapps.domain.usecases.SearchCardsByQueryUseCase
 import com.example.synapps.presentation.screens.cards.CardsViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.flatMapLatest
@@ -25,13 +28,12 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 
-@OptIn(ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 @HiltViewModel
 class FavouritesViewModel @Inject constructor(
-    private val getFavouriteCardsUseCase: GetFavouriteCardsUseCase,
     private val changeFavouriteStateUseCase: ChangeFavouriteStateUseCase,
     private val getCardsByTopicsUseCase: GetCardsByTopicsUseCase,
-    private val searchCardsByQueryUseCase: SearchCardsByQueryUseCase
+    private val getCardsByQueryAndTopicsUseCase: GetCardsByQueryAndTopicsUseCase
 ) : ViewModel() {
 
     private val _state: MutableStateFlow<FavouritesScreenState> = MutableStateFlow(
@@ -43,42 +45,9 @@ class FavouritesViewModel @Inject constructor(
     private val _query = MutableStateFlow("")
 
     init {
-        _query.onEach { query ->
-            _state.update { prev ->
-                if (prev is FavouritesScreenState.Loaded) {
-                    prev.copy(query = query)
-                } else prev
-            }
-        }
-            .flatMapLatest { query ->
-                if (query.isEmpty()) {
-                    getFavouriteCardsUseCase()
-                } else {
-                    searchCardsByQueryUseCase(query)
-                }.onEach { list ->
-                    _state.update { prev ->
-                        if (prev is FavouritesScreenState.Loaded) {
-                            prev.copy(favouriteCards = list)
-                        } else prev
-                    }
-                }
-            }.launchIn(viewModelScope)
 
-        _state.filterIsInstance<FavouritesScreenState.Loaded>().map {
-            it.selectedTypes
-        }.distinctUntilChanged().map { list ->
-            list.map {
-                it.type
-            }
-        }.flatMapLatest {
-            getCardsByTopicsUseCase(it).onEach {list ->
-                _state.update { previous ->
-                    if (previous is FavouritesScreenState.Loaded){
-                        previous.copy(favouriteCards = list)
-                    }else previous
-                }
-            }
-        }.launchIn(viewModelScope)
+        subscribeQueryAndTypes()
+        subscribeSelectedTypes()
 
 
     }
@@ -108,6 +77,50 @@ class FavouritesViewModel @Inject constructor(
                 }
             }
         }
+    }
+    private fun subscribeSelectedTypes(){
+        _state.filterIsInstance<FavouritesScreenState.Loaded>().map {
+            it.selectedTypes
+        }.distinctUntilChanged().map { list ->
+            list.map {
+                it.type
+            }
+        }.flatMapLatest {
+            getCardsByTopicsUseCase(it).onEach { list ->
+                _state.update { previous ->
+                    if (previous is FavouritesScreenState.Loaded) {
+                        previous.copy(favouriteCards = list)
+                    } else previous
+                }
+            }
+        }.launchIn(viewModelScope)
+    }
+    private fun subscribeQueryAndTypes(){
+        _query
+            .onEach { query ->
+                _state.update { prev ->
+                    if (prev is FavouritesScreenState.Loaded) {
+                        prev.copy(query = query)
+                    } else prev
+                }
+            }.flatMapLatest { query ->
+                _state.filterIsInstance<FavouritesScreenState.Loaded>().map {
+                    it.selectedTypes
+                }.map { list ->
+                    list.map {
+                        it.type
+                    }
+                }.flatMapLatest {
+                    getCardsByQueryAndTopicsUseCase(query, it)
+                }
+                    .onEach { list ->
+                        _state.update { prev ->
+                            if (prev is FavouritesScreenState.Loaded) {
+                                prev.copy(favouriteCards = list)
+                            } else prev
+                        }
+                    }
+            }.launchIn(viewModelScope)
     }
 
 

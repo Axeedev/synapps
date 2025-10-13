@@ -11,6 +11,7 @@ interface BooksRepository {
     fun getFavouriteCards() : Flow<List<Card>>
     fun getCardsByTopics(topics: List<String>) : Flow<List<Card>>
     fun searchCardsByQuery(query: String) : Flow<List<Card>>
+    fun getCardsByQueryAndTopics(query: String, topics: List<String>): Flow<List<Card>>
 
     suspend fun changeFavouriteState(cardId: String, isFavourite: Boolean)
     suspend fun updateBooksAndCards()

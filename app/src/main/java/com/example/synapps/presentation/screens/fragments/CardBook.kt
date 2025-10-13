@@ -30,6 +30,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.synapps.domain.entities.Book
 import com.example.synapps.presentation.other_icons.CustomIcons
+import com.example.synapps.utils.toBookTitle
+import com.example.synapps.utils.toReadableCardFormat
 
 
 @Composable
@@ -78,15 +80,25 @@ fun CardBook(
             modifier = Modifier.padding(horizontal = 24.dp)
         ) {
 
-            bookWithCards.title.clipText().forEach {
-                Text(
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    text = it,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 30.sp,
-                    color = MaterialTheme.colorScheme.secondary
-                )
+            bookWithCards.title.toBookTitle().forEachIndexed { index, string ->
+                if (index == 0) {
+                    Text(
+                        text = string,
+                        maxLines = 1,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 30.sp,
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                } else{
+                    Text(
+                        text = string,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 30.sp,
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                }
             }
 
             Text(

@@ -21,7 +21,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -41,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
@@ -51,6 +51,7 @@ import com.example.synapps.R
 import com.example.synapps.domain.entities.Card
 import com.example.synapps.domain.entities.Type
 import com.example.synapps.utils.toFirstUppercase
+import com.example.synapps.utils.toReadableCardFormat
 
 @Composable
 fun FavouritesScreen(
@@ -109,6 +110,7 @@ fun FavouritesScreen(
                         ) {
                             currentState.filterTypes.forEach {(type, isSelected) ->
                                 FilterChip(
+                                    modifier = Modifier,
                                     colors = FilterChipDefaults.filterChipColors(
                                         containerColor = MaterialTheme.colorScheme.background,
                                         labelColor = MaterialTheme.colorScheme.onBackground,
@@ -136,6 +138,8 @@ fun FavouritesScreen(
                                     },
                                     label = {
                                         Text(
+                                            modifier = Modifier
+                                                .padding(vertical = 8.dp),
                                             text = type.type.toFirstUppercase()
                                         )
                                     }
@@ -180,12 +184,12 @@ fun TestCard(
     onDeleteCardClicked: (Card) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    ElevatedCard(
-        modifier = modifier,
+    Card(
+        modifier = modifier
+            .shadow(elevation = 2.dp, shape = RoundedCornerShape(16.dp)),
         colors = CardDefaults.elevatedCardColors(
             containerColor = MaterialTheme.colorScheme.background,
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
         shape = RoundedCornerShape(16.dp)
     ) {
         Row(
@@ -193,17 +197,22 @@ fun TestCard(
                 .fillMaxWidth()
         ) {
             LeftSign(
+                modifier = Modifier
+                    .padding(top = 20.dp)
+                    .sizeIn(minHeight = 15.dp, minWidth = 8.dp)
+                    .clip(RoundedCornerShape(topEnd = 16.dp, bottomEnd = 16.dp)),
                 type = card.type
             )
             Column(
                 modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 12.dp, bottom = 16.dp)
                     .weight(1f)
-                    .padding(16.dp)
             ) {
                 Spacer(modifier = Modifier.size(16.dp))
-                card.context.chunked(28).forEach {
+                card.context.toReadableCardFormat(33).forEach {
                     Text(
-                        text = it,
+                        text = it.trim(),
                         fontSize = 20.sp
                     )
                 }
@@ -213,6 +222,7 @@ fun TestCard(
                     fontSize = 18.sp,
                     color = MaterialTheme.colorScheme.tertiary
                 )
+                Spacer(modifier = Modifier.size(16.dp))
                 Text(
                     text = card.bookTitle,
                     fontSize = 12.sp,
@@ -221,7 +231,7 @@ fun TestCard(
             }
             Box(
                 modifier = Modifier
-                    .padding(all = 16.dp)
+                    .padding(top = 16.dp, end = 16.dp)
             ) {
                 Icon(
                     modifier = Modifier
@@ -266,13 +276,11 @@ fun TestCard(
 
 @Composable
 private fun LeftSign(
+    modifier: Modifier = Modifier,
     type: Type
 ) {
     Card(
-        modifier = Modifier
-            .padding(top = 36.dp)
-            .sizeIn(minHeight = 15.dp, minWidth = 8.dp)
-            .clip(RoundedCornerShape(topEnd = 16.dp, bottomEnd = 16.dp))
+        modifier = modifier
             .background(
                 when (type) {
                     Type.THESIS -> {
@@ -304,6 +312,7 @@ fun SearchField(
     value: String,
     onValueChange: (String) -> Unit
 ) {
+
     TextField(
         modifier = modifier,
         value = value,
@@ -318,7 +327,7 @@ fun SearchField(
         textStyle = TextStyle(color = MaterialTheme.colorScheme.onBackground),
         label = {
             Text(
-                "Search",
+                text = "Search",
                 color = Color(0XFF838388)
             )
         },

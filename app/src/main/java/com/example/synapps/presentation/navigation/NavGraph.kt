@@ -1,51 +1,143 @@
 package com.example.synapps.presentation.navigation
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.navigation.NavController
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.example.synapps.R
 import com.example.synapps.presentation.screens.books.BooksScreen
 import com.example.synapps.presentation.screens.cards.CardsScreen
 import com.example.synapps.presentation.screens.favourites.FavouritesScreen
 import com.example.synapps.presentation.screens.main.MainScreen
+import com.example.synapps.presentation.screens.profile.ProfileScreen
 
 
 @Composable
-fun AppNavGraph() {
-    val navHostController = rememberNavController()
+fun BottomBar(
+    navController: NavController,
+    barItems: List<NavigationItem> = items
+) {
 
-    NavHost(
-        navController = navHostController,
-        startDestination = Screen.MainScreen.route
-    ) {
-        composable(Screen.MainScreen.route) {
-            MainScreen(
-                onBooksClicked = { navHostController.navigate(Screen.Books.route) },
-                onProfileClicked = { navHostController.navigate(Screen.Profile.route) },
-                onFavouriteClicked = { navHostController.navigate(Screen.Saved.route) },
-            )
-        }
-        composable(Screen.Books.route) {
-            BooksScreen(
-                onFabClicked = {}, onBookClicked = {
-                navHostController.navigate(Screen.Cards.createRoute(it))
-            })
-        }
-        composable(Screen.Saved.route) {
-            FavouritesScreen()
-        }
-        composable(Screen.Cards.route) {
-            val id = it.arguments?.getString("id") ?: throw Exception("no id given")
-            CardsScreen(
-                bookId = id,
-                onBackClicked = {
-                    navHostController.popBackStack()
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentDestination = navBackStackEntry?.destination
+
+    NavigationBar(
+        containerColor = MaterialTheme.colorScheme.onBackground,
+        contentColor = MaterialTheme.colorScheme.onBackground
+    ){
+        barItems.forEach { item ->
+            val itemIsSelected = currentDestination?.hierarchy?.any {
+                it.route == item.route
+            } == true
+
+            NavigationBarItem(
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = MaterialTheme.colorScheme.background,
+                    unselectedIconColor = MaterialTheme.colorScheme.onSecondary,
+                    indicatorColor = MaterialTheme.colorScheme.onBackground
+                ),
+                selected = itemIsSelected,
+                onClick = {
+                    navController.navigate(item.route){
+                        launchSingleTop = true
+                        restoreState = true
+                    }},
+                icon = {
+                    Icon(
+                        painter = painterResource(item.icon),
+                        contentDescription = "Icon of bottom bar item"
+                    )
                 }
             )
         }
-        composable(Screen.Profile.route) {
 
+    }
+}
+
+private val items : List<NavigationItem> = listOf(
+    NavigationItem(Screen.MainScreen.route, R.drawable.group_share),
+    NavigationItem(Screen.Books.route, R.drawable.book),
+    NavigationItem(Screen.Saved.route, R.drawable.saved),
+    NavigationItem(Screen.Profile.route, R.drawable.person),
+)
+
+data class NavigationItem(
+    val route: String,
+    val icon: Int
+)
+
+@Composable
+fun RootNavHost(navController: NavHostController) {
+    NavHost(
+        navController = navController,
+        startDestination = "main"
+    ) {
+        composable("main") {
+            MainNavigation(rootNavController = navController)
+        }
+
+        composable(
+            route = "cards/{id}",
+            arguments = listOf(navArgument("id") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val id = backStackEntry.arguments?.getString("id")!!
+            CardsScreen(
+                bookId = id,
+                onBackClicked = { navController.popBackStack() }
+            )
+        }
+
+    }
+}
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MainNavigation(rootNavController: NavHostController) {
+    val bottomNavController = rememberNavController()
+
+    Scaffold(
+        bottomBar = { BottomBar(navController = bottomNavController) },
+
+    ) { paddingValues ->
+        NavHost(
+            navController = bottomNavController,
+            startDestination = Screen.MainScreen.route,
+            modifier = Modifier.padding(paddingValues)
+        ) {
+            composable(Screen.MainScreen.route) {
+                MainScreen()
+            }
+            composable(Screen.Books.route) {
+                BooksScreen(
+                    onFabClicked = {},
+                    onBookClicked = { bookId ->
+                        rootNavController.navigate("cards/$bookId")
+                    }
+                )
+            }
+            composable(Screen.Saved.route) {
+                FavouritesScreen()
+            }
+            composable(Screen.Profile.route) {
+                ProfileScreen()
+            }
         }
     }
-
 }
+
