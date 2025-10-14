@@ -10,6 +10,7 @@ import com.example.synapps.domain.usecases.GetCardsByQueryAndTopicsUseCase
 import com.example.synapps.domain.usecases.GetCardsByTopicsUseCase
 import com.example.synapps.domain.usecases.GetFavouriteCardsUseCase
 import com.example.synapps.domain.usecases.SearchCardsByQueryUseCase
+import com.example.synapps.presentation.screens.books.BooksViewModel
 import com.example.synapps.presentation.screens.cards.CardsViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -45,7 +46,6 @@ class FavouritesViewModel @Inject constructor(
     private val _query = MutableStateFlow("")
 
     init {
-
         subscribeQueryAndTypes()
         subscribeSelectedTypes()
 
@@ -79,6 +79,7 @@ class FavouritesViewModel @Inject constructor(
         }
     }
     private fun subscribeSelectedTypes(){
+
         _state.filterIsInstance<FavouritesScreenState.Loaded>().map {
             it.selectedTypes
         }.distinctUntilChanged().map { list ->
@@ -90,12 +91,13 @@ class FavouritesViewModel @Inject constructor(
                 _state.update { previous ->
                     if (previous is FavouritesScreenState.Loaded) {
                         previous.copy(favouriteCards = list)
-                    } else previous
+                    } else FavouritesScreenState.Loaded(favouriteCards = list)
                 }
             }
         }.launchIn(viewModelScope)
     }
     private fun subscribeQueryAndTypes(){
+
         _query
             .onEach { query ->
                 _state.update { prev ->
@@ -104,6 +106,7 @@ class FavouritesViewModel @Inject constructor(
                     } else prev
                 }
             }.flatMapLatest { query ->
+
                 _state.filterIsInstance<FavouritesScreenState.Loaded>().map {
                     it.selectedTypes
                 }.map { list ->
@@ -111,13 +114,14 @@ class FavouritesViewModel @Inject constructor(
                         it.type
                     }
                 }.flatMapLatest {
+
                     getCardsByQueryAndTopicsUseCase(query, it)
                 }
                     .onEach { list ->
                         _state.update { prev ->
                             if (prev is FavouritesScreenState.Loaded) {
                                 prev.copy(favouriteCards = list)
-                            } else prev
+                            } else FavouritesScreenState.Loaded(favouriteCards = list)
                         }
                     }
             }.launchIn(viewModelScope)
@@ -128,9 +132,7 @@ class FavouritesViewModel @Inject constructor(
 
         data object Initial : FavouritesScreenState
 
-        data class Loading(
-            val query: String
-        ) : FavouritesScreenState
+        data object Loading : FavouritesScreenState
 
         data class Loaded(
             val favouriteCards: List<Card> = listOf(),

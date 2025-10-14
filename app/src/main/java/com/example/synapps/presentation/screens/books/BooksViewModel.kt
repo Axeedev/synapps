@@ -28,6 +28,7 @@ class BooksViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
+            _state.value = ScreenState.Loading
             updateBooksAndCardsUseCase()
             loadBooksUseCase()
                 .collect {list ->
@@ -54,6 +55,8 @@ class BooksViewModel @Inject constructor(
 
     sealed interface ScreenState {
         data object Initial : ScreenState
+
+        data object Loading : ScreenState
 
         data class Loaded(val books: List<Book>) : ScreenState
     }

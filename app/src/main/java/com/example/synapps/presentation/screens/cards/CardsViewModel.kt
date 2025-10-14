@@ -27,7 +27,7 @@ class CardsViewModel @AssistedInject constructor(
     @Assisted("bookId") private val bookId: String
 ) : ViewModel() {
 
-    private val _state: MutableStateFlow<ScreenState> = MutableStateFlow(ScreenState.Initial)
+    private val _state: MutableStateFlow<ScreenState> = MutableStateFlow(ScreenState.Loading)
 
     val state
         get() = _state.asStateFlow()
@@ -85,6 +85,8 @@ class CardsViewModel @AssistedInject constructor(
 
     sealed interface ScreenState {
         data object Initial : ScreenState
+
+        data object Loading : ScreenState
 
         data class Loaded(
             val cards: List<Card>,

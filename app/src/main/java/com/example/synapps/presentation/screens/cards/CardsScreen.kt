@@ -3,9 +3,11 @@ package com.example.synapps.presentation.screens.cards
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -14,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -38,6 +41,7 @@ import com.example.synapps.R
 import com.example.synapps.domain.entities.Card
 import com.example.synapps.domain.entities.Type
 import com.example.synapps.presentation.other_icons.CustomIcons
+import com.example.synapps.presentation.screens.cards.CardsViewModel.CardsScreenCommand.*
 import com.example.synapps.utils.toFirstUppercase
 import com.example.synapps.utils.toReadableCardFormat
 import com.spartapps.swipeablecards.state.rememberSwipeableCardsState
@@ -93,7 +97,7 @@ fun CardsScreen(
                                         start = 16.dp
                                     )
                                     .clip(CircleShape)
-                                    .clickable {onBackClicked.invoke()},
+                                    .clickable { onBackClicked.invoke() },
                                 painter = painterResource(R.drawable.arrow_back_ios_),
                                 contentDescription = "Go back"
                             )
@@ -133,7 +137,7 @@ fun CardsScreen(
                             when (direction) {
                                 SwipeableCardDirection.Right -> {
                                     viewModel.processCommand(
-                                        CardsViewModel.CardsScreenCommand.SwipeCard(
+                                        SwipeCard(
                                             direction = CardsViewModel.Direction.RIGHT,
                                             card = card,
                                             index = state.currentCardIndex
@@ -169,6 +173,18 @@ fun CardsScreen(
 
                     )
                 }
+            }
+        }
+
+        CardsViewModel.ScreenState.Loading -> {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(
+                    color = MaterialTheme.colorScheme.onBackground
+                )
             }
         }
     }

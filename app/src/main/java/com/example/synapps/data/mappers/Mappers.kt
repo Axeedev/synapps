@@ -5,14 +5,12 @@ import com.example.synapps.data.local.dbmodels.CardEntity
 import com.example.synapps.data.local.dbmodels.CardWithBookEntity
 import com.example.synapps.data.remote.dtos.AuthorDto
 import com.example.synapps.data.remote.dtos.BookDto
-import com.example.synapps.data.remote.dtos.BookInfoDto
 import com.example.synapps.data.remote.dtos.CardDto
 import com.example.synapps.data.remote.dtos.GenreDto
 import com.example.synapps.data.remote.dtos.ReferenceDto
 import com.example.synapps.data.remote.dtos.TagDto
 import com.example.synapps.domain.entities.Author
 import com.example.synapps.domain.entities.Book
-import com.example.synapps.domain.entities.BookWithCards
 import com.example.synapps.domain.entities.Card
 import com.example.synapps.domain.entities.Genre
 import com.example.synapps.domain.entities.Reference
@@ -24,19 +22,6 @@ fun AuthorDto.toAuthor() = Author(
     firstName = firstName,
     lastName = lastName
 )
-
-//fun BookInfoDto.toBookWithCards() = BookWithCards(
-//    id = id,
-//    title = title,
-//    editionNumber = editionNumber,
-//    year = year,
-//    publisher = publisher,
-//    language = language,
-//    pages = pages,
-//    cards = cards.map { it.toCard() },
-//    authors = authors.map { it.toAuthor() },
-//    genres = genres.map { it.toGenre() }
-//)
 fun GenreDto.toGenre() = Genre(
     id = id,
     name = name,
@@ -90,10 +75,3 @@ fun CardDto.toEntity(bookId: String) = CardEntity(
     type = type,
     content = context
 )
-//fun Card.toEntity() = CardEntity(
-//    id = id,
-//    bookId = ,
-//    type = ,
-//    content = ,
-//    isFavourite =
-//)

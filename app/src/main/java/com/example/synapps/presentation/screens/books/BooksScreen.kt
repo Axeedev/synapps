@@ -24,7 +24,12 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import android.net.Uri
 import android.util.Log
+import androidx.activity.result.contract.ActivityResultContracts.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.ui.Alignment
 import com.example.synapps.R
+import com.example.synapps.presentation.screens.books.BooksViewModel.BooksCommand.*
 import com.example.synapps.presentation.screens.fragments.CardBook
 
 
@@ -46,15 +51,16 @@ fun BooksScreen(
 
         is BooksViewModel.ScreenState.Loaded -> {
             val launcher = rememberLauncherForActivityResult(
-                contract = ActivityResultContracts.GetContent()
-            ) {uri ->
+                contract = GetContent()
+            ) { uri ->
                 uri?.let {
                     Log.d("BooksScreen", it.toString())
-                    viewModel.processCommand(BooksViewModel.BooksCommand.UploadPdfFile(uri))
+                    viewModel.processCommand(UploadPdfFile(uri))
                 }
             }
             Scaffold(
-                modifier = modifier.fillMaxSize()
+                modifier = modifier
+                    .fillMaxSize()
                     .padding(0.dp),
                 topBar = {
                     TopAppBar(
@@ -65,7 +71,7 @@ fun BooksScreen(
                         }
                     )
                 },
-                contentWindowInsets = WindowInsets(0,0,0,0),
+                contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 floatingActionButton = {
                     FloatingActionButton(
                         shape = CircleShape,
@@ -88,7 +94,7 @@ fun BooksScreen(
                 LazyColumn(
                     contentPadding = paddingValues
                 ) {
-                    items(currState.books, key = {it.id}) {book ->
+                    items(currState.books, key = { it.id }) { book ->
                         CardBook(
                             bookWithCards = book,
                             onBookClicked = {
@@ -98,6 +104,18 @@ fun BooksScreen(
                     }
 
                 }
+            }
+        }
+
+        BooksViewModel.ScreenState.Loading -> {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize(),
+                contentAlignment = Alignment.Center
+                ) {
+                CircularProgressIndicator(
+                    color = MaterialTheme.colorScheme.onBackground
+                )
             }
         }
     }
