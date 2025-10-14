@@ -65,6 +65,10 @@ dependencies {
     implementation(libs.androidx.core.splashscreen)
     //worker
     implementation(libs.androidx.work.runtime.ktx)
+
+    implementation(libs.androidx.hilt.work)
+    // When using Kotlin.
+    ksp(libs.androidx.hilt.compiler)
     //datastore
     implementation(libs.androidx.datastore.preferences)
 

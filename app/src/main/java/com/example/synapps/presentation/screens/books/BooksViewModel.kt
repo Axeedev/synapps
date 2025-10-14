@@ -1,11 +1,12 @@
 package com.example.synapps.presentation.screens.books
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.synapps.domain.entities.Book
-import com.example.synapps.domain.entities.BookWithCards
 import com.example.synapps.domain.usecases.LoadBooksUseCase
 import com.example.synapps.domain.usecases.UpdateBooksAndCardsUseCase
+import com.example.synapps.domain.usecases.UploadPdfFileUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -15,7 +16,8 @@ import javax.inject.Inject
 @HiltViewModel
 class BooksViewModel @Inject constructor(
     private val loadBooksUseCase: LoadBooksUseCase,
-    private val updateBooksAndCardsUseCase: UpdateBooksAndCardsUseCase
+    private val updateBooksAndCardsUseCase: UpdateBooksAndCardsUseCase,
+    private val uploadPdfFileUseCase: UploadPdfFileUseCase
 ) : ViewModel() {
 
     private val _state: MutableStateFlow<ScreenState> = MutableStateFlow(ScreenState.Initial)
@@ -32,6 +34,21 @@ class BooksViewModel @Inject constructor(
                     _state.value = ScreenState.Loaded(list)
                 }
         }
+    }
+    fun processCommand(command: BooksCommand){
+        when(command){
+            is BooksCommand.UploadPdfFile -> {
+                viewModelScope.launch {
+                    uploadPdfFileUseCase(command.uri)
+                }
+
+            }
+        }
+    }
+
+
+    sealed interface BooksCommand{
+        data class UploadPdfFile(val uri: Uri): BooksCommand
     }
 
 

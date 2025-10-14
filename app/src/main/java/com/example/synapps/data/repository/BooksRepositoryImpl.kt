@@ -1,6 +1,12 @@
 package com.example.synapps.data.repository
 
+import android.net.Uri
 import android.util.Log
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.workDataOf
+import com.example.synapps.data.background.UploadFileWorker
 import com.example.synapps.data.local.BooksDao
 import com.example.synapps.data.local.dbmodels.BookEntity
 import com.example.synapps.data.local.dbmodels.CardEntity
@@ -20,7 +26,8 @@ import javax.inject.Inject
 
 class BooksRepositoryImpl @Inject constructor(
     private val api: ApiService,
-    private val dao: BooksDao
+    private val dao: BooksDao,
+    private val workManager: WorkManager
 ) : BooksRepository {
     override fun getBooks(): Flow<List<Book>> {
         return dao.getAllBooks().map { list ->
@@ -103,7 +110,25 @@ class BooksRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun uploadPdfFile(uri: Uri) {
+        val request = OneTimeWorkRequestBuilder<UploadFileWorker>()
+            .setInputData(
+                workDataOf(
+                    PDF_URI_KEY to uri.toString()
+                )
+            )
+            .build()
+        workManager.enqueueUniqueWork(
+            uniqueWorkName = "Upload file",
+            existingWorkPolicy = ExistingWorkPolicy.KEEP,
+            request = request
+        )
+    }
+
     override suspend fun updateBooksAndCards() {
         loadBookWithCards()
+    }
+    companion object{
+        const val PDF_URI_KEY = "pdf_uri"
     }
 }

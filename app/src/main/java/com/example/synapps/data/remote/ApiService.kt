@@ -1,8 +1,13 @@
 package com.example.synapps.data.remote
 
+import coil3.Uri
 import com.example.synapps.data.remote.dtos.BookInfoDto
 import com.example.synapps.data.remote.dtos.BooksResponse
+import okhttp3.MultipartBody
 import retrofit2.http.GET
+import retrofit2.http.Multipart
+import retrofit2.http.POST
+import retrofit2.http.Part
 
 interface ApiService {
 
@@ -11,4 +16,10 @@ interface ApiService {
 
     @GET("books")
     suspend fun getBooks() : BooksResponse
+
+    @Multipart
+    @POST()
+    suspend fun uploadFile(
+        @Part file: MultipartBody.Part,
+    )
 }

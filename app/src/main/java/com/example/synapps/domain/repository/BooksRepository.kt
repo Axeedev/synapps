@@ -1,5 +1,6 @@
 package com.example.synapps.domain.repository
 
+import android.net.Uri
 import com.example.synapps.domain.entities.Book
 import com.example.synapps.domain.entities.Card
 import kotlinx.coroutines.flow.Flow
@@ -15,6 +16,7 @@ interface BooksRepository {
 
     suspend fun changeFavouriteState(cardId: String, isFavourite: Boolean)
     suspend fun updateBooksAndCards()
+    suspend fun uploadPdfFile(uri: Uri)
 
 
 }

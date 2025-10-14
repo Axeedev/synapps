@@ -1,0 +1,41 @@
+package com.example.synapps.data.background
+
+import android.content.Context
+import androidx.core.net.toUri
+import androidx.hilt.work.HiltWorker
+import androidx.work.CoroutineWorker
+import androidx.work.WorkerParameters
+import com.example.synapps.data.remote.ApiService
+import com.example.synapps.data.repository.BooksRepositoryImpl.Companion.PDF_URI_KEY
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedInject
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.toRequestBody
+
+@HiltWorker
+class UploadFileWorker @AssistedInject constructor(
+    @Assisted private val context: Context,
+    @Assisted workerParameters: WorkerParameters,
+    private val apiService: ApiService
+
+) : CoroutineWorker(context, workerParameters) {
+
+    override suspend fun doWork(): Result {
+        val uri = inputData.getString(PDF_URI_KEY) ?: return Result.failure()
+
+        context.contentResolver.openInputStream(uri.toUri()).use { inputStream ->
+            val bytes = inputStream?.readBytes()
+            val requestBody = bytes?.toRequestBody("application/pdf".toMediaType()) ?: return Result.failure()
+
+            val filePart = MultipartBody.Part.createFormData("file", "document.pdf", requestBody)
+            apiService.uploadFile(
+                file = filePart
+            )
+
+        }
+
+        return Result.success()
+    }
+
+}

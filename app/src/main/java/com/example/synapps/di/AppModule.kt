@@ -2,6 +2,7 @@ package com.example.synapps.di
 
 import android.content.Context
 import androidx.room.Room
+import androidx.work.WorkManager
 import com.example.synapps.data.local.BooksDao
 import com.example.synapps.data.local.BooksDatabase
 import com.example.synapps.data.remote.ApiService
@@ -80,6 +81,14 @@ interface AppModule {
         @Provides
         fun provideBooksDao(database: BooksDatabase) : BooksDao{
             return database.dao()
+        }
+
+        @Singleton
+        @Provides
+        fun provideWorkManager(
+            @ApplicationContext context: Context
+        ): WorkManager {
+            return WorkManager.getInstance(context)
         }
 
 

@@ -1,5 +1,7 @@
 package com.example.synapps.presentation.screens.books
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -20,6 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import android.net.Uri
+import android.util.Log
 import com.example.synapps.R
 import com.example.synapps.presentation.screens.fragments.CardBook
 
@@ -41,6 +45,14 @@ fun BooksScreen(
         }
 
         is BooksViewModel.ScreenState.Loaded -> {
+            val launcher = rememberLauncherForActivityResult(
+                contract = ActivityResultContracts.GetContent()
+            ) {uri ->
+                uri?.let {
+                    Log.d("BooksScreen", it.toString())
+                    viewModel.processCommand(BooksViewModel.BooksCommand.UploadPdfFile(uri))
+                }
+            }
             Scaffold(
                 modifier = modifier.fillMaxSize()
                     .padding(0.dp),
@@ -60,7 +72,7 @@ fun BooksScreen(
                         containerColor = MaterialTheme.colorScheme.secondary,
                         contentColor = MaterialTheme.colorScheme.primary,
                         onClick = {
-                            onFabClicked.invoke()
+                            launcher.launch("application/pdf")
                         }
                     ) {
                         Icon(
@@ -71,6 +83,7 @@ fun BooksScreen(
                 },
                 floatingActionButtonPosition = FabPosition.Center
             ) { paddingValues ->
+
 
                 LazyColumn(
                     contentPadding = paddingValues
