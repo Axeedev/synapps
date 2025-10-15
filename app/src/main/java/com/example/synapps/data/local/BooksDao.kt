@@ -29,8 +29,11 @@ interface BooksDao {
     @Query("SELECT * FROM books")
     fun getAllBooks() : Flow<List<BookEntity>>
 
-    @Query("UPDATE cards SET isFavourite = :isFavourite WHERE id = :cardId")
-    suspend fun changeFavouriteState(cardId: String, isFavourite: Boolean)
+    @Query("UPDATE cards SET isFavourite = 1 WHERE id = :cardId")
+    suspend fun addToFavourites(cardId: String)
+
+    @Query("UPDATE cards SET isFavourite = 0 WHERE id = :cardId")
+    suspend fun deleteFromFavourites(cardId: String)
 
     @Query("""
         SELECT cards.*, books.title, books.authors 

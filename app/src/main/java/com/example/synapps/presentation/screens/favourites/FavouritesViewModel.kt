@@ -2,22 +2,16 @@ package com.example.synapps.presentation.screens.favourites
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.room.util.copy
 import com.example.synapps.domain.entities.Card
 import com.example.synapps.domain.entities.Type
-import com.example.synapps.domain.usecases.ChangeFavouriteStateUseCase
+import com.example.synapps.domain.usecases.DeleteFromFavouritesUseCase
 import com.example.synapps.domain.usecases.GetCardsByQueryAndTopicsUseCase
 import com.example.synapps.domain.usecases.GetCardsByTopicsUseCase
-import com.example.synapps.domain.usecases.GetFavouriteCardsUseCase
-import com.example.synapps.domain.usecases.SearchCardsByQueryUseCase
-import com.example.synapps.presentation.screens.books.BooksViewModel
-import com.example.synapps.presentation.screens.cards.CardsViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.flatMapLatest
@@ -32,7 +26,7 @@ import javax.inject.Inject
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 @HiltViewModel
 class FavouritesViewModel @Inject constructor(
-    private val changeFavouriteStateUseCase: ChangeFavouriteStateUseCase,
+    private val deleteFromFavouritesUseCase: DeleteFromFavouritesUseCase,
     private val getCardsByTopicsUseCase: GetCardsByTopicsUseCase,
     private val getCardsByQueryAndTopicsUseCase: GetCardsByQueryAndTopicsUseCase
 ) : ViewModel() {
@@ -60,7 +54,7 @@ class FavouritesViewModel @Inject constructor(
 
             is FavouritesCommand.RemoveFromFavourites -> {
                 viewModelScope.launch {
-                    changeFavouriteStateUseCase(command.cardId, command.isFavourite)
+                    deleteFromFavouritesUseCase(command.cardId)
                 }
             }
 
@@ -78,7 +72,8 @@ class FavouritesViewModel @Inject constructor(
             }
         }
     }
-    private fun subscribeSelectedTypes(){
+
+    private fun subscribeSelectedTypes() {
 
         _state.filterIsInstance<FavouritesScreenState.Loaded>().map {
             it.selectedTypes
@@ -96,7 +91,8 @@ class FavouritesViewModel @Inject constructor(
             }
         }.launchIn(viewModelScope)
     }
-    private fun subscribeQueryAndTypes(){
+
+    private fun subscribeQueryAndTypes() {
 
         _query
             .onEach { query ->

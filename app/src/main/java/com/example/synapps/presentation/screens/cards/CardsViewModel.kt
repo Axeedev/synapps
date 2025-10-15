@@ -4,8 +4,9 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.synapps.domain.entities.Card
-import com.example.synapps.domain.usecases.ChangeFavouriteStateUseCase
+import com.example.synapps.domain.usecases.AddToFavouritesUseCase
 import com.example.synapps.domain.usecases.GetCardsOfBookUseCase
+import com.spartapps.swipeablecards.ui.SwipeableCardDirection
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -23,7 +24,7 @@ import kotlinx.coroutines.launch
 )
 class CardsViewModel @AssistedInject constructor(
     private val getCardsOfBookUseCase: GetCardsOfBookUseCase,
-    private val changeFavouriteStateUseCase: ChangeFavouriteStateUseCase,
+    private val addToFavouritesUseCase: AddToFavouritesUseCase,
     @Assisted("bookId") private val bookId: String
 ) : ViewModel() {
 
@@ -54,13 +55,12 @@ class CardsViewModel @AssistedInject constructor(
                 }
                 viewModelScope.launch {
                     when (cardsScreenCommand.direction) {
-                        Direction.LEFT -> {
+                        SwipeableCardDirection.Left -> {
 
                         }
-                        Direction.RIGHT -> {
-                            changeFavouriteStateUseCase(
+                        SwipeableCardDirection.Right -> {
+                            addToFavouritesUseCase(
                                 cardId = cardsScreenCommand.card.id,
-                                isFavourite = cardsScreenCommand.card.isFavourite
                             )
                         }
                     }
@@ -74,7 +74,7 @@ class CardsViewModel @AssistedInject constructor(
 
 
         data class SwipeCard(
-            val direction: Direction,
+            val direction: SwipeableCardDirection,
             val card: Card,
             val index: Int
         ) : CardsScreenCommand
@@ -103,7 +103,5 @@ class CardsViewModel @AssistedInject constructor(
         ): CardsViewModel
     }
 
-    enum class Direction {
-        LEFT, RIGHT
-    }
+
 }

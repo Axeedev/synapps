@@ -1,5 +1,6 @@
 package com.example.synapps.data.repository
 
+import android.database.sqlite.SQLiteException
 import android.net.Uri
 import android.util.Log
 import androidx.work.ExistingWorkPolicy
@@ -22,7 +23,13 @@ import com.example.synapps.domain.entities.Card
 import com.example.synapps.domain.repository.BooksRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import retrofit2.HttpException
+import java.io.IOException
+import java.net.ConnectException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import javax.inject.Inject
+import javax.net.ssl.SSLHandshakeException
 
 class BooksRepositoryImpl @Inject constructor(
     private val api: ApiService,
@@ -30,6 +37,7 @@ class BooksRepositoryImpl @Inject constructor(
     private val workManager: WorkManager
 ) : BooksRepository {
     override fun getBooks(): Flow<List<Book>> {
+
         return dao.getAllBooks().map { list ->
             list.map {
                 it.toBook()
@@ -37,8 +45,29 @@ class BooksRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun changeFavouriteState(cardId: String, isFavourite: Boolean) {
-        dao.changeFavouriteState(cardId, !isFavourite)
+    override suspend fun addToFavourites(cardId: String) {
+        try {
+            dao.addToFavourites(cardId)
+        }
+        catch (
+            e: SQLiteException
+        ){
+
+            Log.d("BooksRepositoryImpl", "sql exception: ${e.message}")
+        }
+    }
+
+    override suspend fun deleteFromFavourites(cardId: String) {
+        try {
+            dao.deleteFromFavourites(cardId)
+        }
+        catch (
+            e: SQLiteException
+        ){
+
+            Log.d("BooksRepositoryImpl", "sql exception: ${e.message}")
+        }
+
     }
 
     override fun getFavouriteCards(): Flow<List<Card>> {
@@ -60,20 +89,65 @@ class BooksRepositoryImpl @Inject constructor(
     override fun getCardsOfBook(bookId: String): Flow<List<Card>> {
         return dao.getCardsOfBook(bookId).map { list ->
             list.map {
-                it.toCard().also {
-                    Log.d("CardsViewModel", it.toString())
-                }
+                it.toCard()
             }
         }
     }
 
     private suspend fun loadBookWithCards() {
-        val response = api.getBooksWithCards()
-        val cards = getMappedCards(response)
-        val booksResponse = api.getBooks()
-        val books = getMappedBooks(booksResponse)
-        dao.insertBooks(books)
-        dao.insertCards(cards)
+        try {
+            val response = api.getBooksWithCards()
+            val cards = getMappedCards(response)
+            val booksResponse = api.getBooks()
+            val books = getMappedBooks(booksResponse)
+            dao.insertBooks(books)
+            dao.insertCards(cards)
+        }
+        catch (e: IOException){
+            when(e){
+                is SocketTimeoutException ->{
+                    Log.d("BooksRepositoryImpl", e.message ?: "empty ioexception message")
+                }
+                is ConnectException -> {
+                    Log.d("BooksRepositoryImpl", "unable to establish connection: ${e.message}")
+                }
+                is UnknownHostException -> {
+                    Log.d("BooksRepositoryImpl", "unknown host: ${e.message}")
+                }
+                is SSLHandshakeException -> {
+                    Log.d("BooksRepositoryImpl", "unable to handshake: ${e.message}")
+                }
+                else -> {
+                    Log.d("BooksRepositoryImpl", "other exception: ${e.message}")
+                }
+            }
+        }
+        catch (e: HttpException){
+            when(e.code()){
+                400 -> {
+                    Log.d("BooksRepositoryImpl", "bad request: ${e.message()}" )
+                }
+                401 -> {
+                    Log.d("BooksRepositoryImpl", "unauthorized: ${e.message()}")
+                }
+                403 -> {
+                    Log.d("BooksRepositoryImpl", "forbidden: ${e.message()} ")
+                }
+                404 -> {
+                    Log.d("BooksRepositoryImpl", "not found: ${e.message()}")
+                }
+                500 -> {
+                    Log.d("BooksRepositoryImpl", "server error: ${e.message()}")
+                }
+                503 -> {
+                    Log.d("BooksRepositoryImpl", "server unavailable: ${e.message()}")
+                }
+                else ->{
+                    Log.d("BooksRepositoryImpl", "other: ${e.message()}")
+                }
+            }
+        }
+
     }
 
     private fun getMappedCards(response: BookInfoDto): List<CardEntity> {
@@ -106,7 +180,6 @@ class BooksRepositoryImpl @Inject constructor(
             list.map {
                 it.toCard()
             }
-
         }
     }
 

@@ -55,6 +55,8 @@ import com.example.synapps.domain.entities.Card
 import com.example.synapps.domain.entities.Type
 import com.example.synapps.utils.toFirstUppercase
 import com.example.synapps.utils.toReadableCardFormat
+import kotlin.collections.component1
+import kotlin.collections.component2
 
 @Composable
 fun FavouritesScreen(
@@ -105,52 +107,16 @@ fun FavouritesScreen(
                             )
                         }
                         Spacer(Modifier.size(16.dp))
-                        Row(
+                    }
+                    item {
+                        FilterChips(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            filterTypes = currentState.filterTypes,
                         ) {
-                            currentState.filterTypes.forEach {(type, isSelected) ->
-                                FilterChip(
-                                    modifier = Modifier,
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        containerColor = MaterialTheme.colorScheme.background,
-                                        labelColor = MaterialTheme.colorScheme.onBackground,
-                                        selectedLabelColor = MaterialTheme.colorScheme.background,
-                                        selectedContainerColor = when(type) {
-                                            Type.THESIS -> {
-                                                Color(0XFF708DEE)
-                                            }
-
-                                            Type.CONCEPT -> {
-                                                Color(0xFFB784C6)
-                                            }
-
-                                            Type.IDEA -> {
-                                                Color(0XFFE6A63F)
-                                            }
-                                        }
-                                    ),
-                                    shape = RoundedCornerShape(48.dp),
-                                    selected = isSelected,
-                                    onClick = {
-                                        viewModel.processCommand(
-                                            FavouritesViewModel.FavouritesCommand.ToggleType(type)
-                                        )
-                                    },
-                                    label = {
-                                        Text(
-                                            modifier = Modifier
-                                                .padding(vertical = 8.dp),
-                                            text = type.type.toFirstUppercase()
-                                        )
-                                    }
-                                )
-                            }
-
+                            viewModel.processCommand(FavouritesViewModel.FavouritesCommand.ToggleType(it))
                         }
-
                     }
                     items(currentState.favouriteCards, key = { it.id }) { card ->
                         TestCard(
@@ -350,4 +316,54 @@ fun SearchField(
             )
         }
     )
+}
+
+@Composable
+fun FilterChips(
+    modifier: Modifier = Modifier,
+    filterTypes: Map<Type, Boolean>,
+    onTypeClick: (Type) -> Unit,
+){
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        filterTypes.forEach {(type, isSelected) ->
+            FilterChip(
+                modifier = Modifier,
+                colors = FilterChipDefaults.filterChipColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    labelColor = MaterialTheme.colorScheme.onBackground,
+                    selectedLabelColor = MaterialTheme.colorScheme.background,
+                    selectedContainerColor = when(type) {
+                        Type.THESIS -> {
+                            Color(0XFF708DEE)
+                        }
+
+                        Type.CONCEPT -> {
+                            Color(0xFFB784C6)
+                        }
+
+                        Type.IDEA -> {
+                            Color(0XFFE6A63F)
+                        }
+                    }
+                ),
+                shape = RoundedCornerShape(48.dp),
+                selected = isSelected,
+                onClick = {
+                    onTypeClick.invoke(type)
+                },
+                label = {
+                    Text(
+                        modifier = Modifier
+                            .padding(vertical = 8.dp),
+                        text = type.type.toFirstUppercase()
+                    )
+                }
+            )
+        }
+    }
+
+
 }
