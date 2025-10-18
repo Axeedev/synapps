@@ -1,0 +1,190 @@
+package com.example.synapps.presentation.screens.cards
+
+import android.util.Log
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.synapps.domain.entities.Card
+import com.example.synapps.domain.entities.Compilation
+import com.example.synapps.domain.usecases.AddToFavouritesUseCase
+import com.example.synapps.domain.usecases.DeleteFromFavouritesUseCase
+import com.example.synapps.domain.usecases.GetAllCompilationsUseCase
+import com.example.synapps.domain.usecases.GetCardsOfBookUseCase
+import com.example.synapps.domain.usecases.InsertCompilationUseCase
+import com.spartapps.swipeablecards.ui.SwipeableCardDirection
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+
+@HiltViewModel(
+    assistedFactory = CardsViewModel.Factory::class
+)
+class CardsViewModel @AssistedInject constructor(
+    private val getCardsOfBookUseCase: GetCardsOfBookUseCase,
+    private val addToFavouritesUseCase: AddToFavouritesUseCase,
+    private val getAllCompilationsUseCase: GetAllCompilationsUseCase,
+    private val insertCompilationUseCase: InsertCompilationUseCase,
+    private val deleteFromFavouritesUseCase: DeleteFromFavouritesUseCase,
+    @Assisted("bookId") private val bookId: String
+) : ViewModel() {
+
+    private val _state: MutableStateFlow<ScreenState> = MutableStateFlow(ScreenState.Loading)
+
+    val state
+        get() = _state.asStateFlow()
+
+    init {
+        getCardsOfBookUseCase(bookId)
+            .onEach { list ->
+                Log.d("CardsViewModel", list.joinToString(", "))
+                _state.update { previous ->
+                    if (previous is ScreenState.Loaded) {
+                        previous.copy(cards = list)
+                    } else ScreenState.Loaded(cards = list, mapOf(), 0)
+
+                }
+            }.launchIn(viewModelScope)
+
+        getAllCompilationsUseCase()
+            .onEach { list ->
+                _state.update { previous ->
+                    if (previous is ScreenState.Loaded) {
+                        val map = list.associateWith {
+                            previous.compilations[it] ?: false
+                        }
+                        previous.copy(compilations = map)
+                    } else {
+                        val map = list.associateWith { false }
+                        ScreenState.Loaded(listOf(), map, 0)
+                    }
+                }
+            }
+            .launchIn(viewModelScope)
+    }
+
+    fun processCommand(
+        cardsScreenCommand: CardsScreenCommand
+    ) {
+        when (cardsScreenCommand) {
+            is CardsScreenCommand.SwipeCard -> {
+                _state.update { prev ->
+                    if (prev is ScreenState.Loaded) {
+                        prev.copy(currentCardIndex = cardsScreenCommand.index + 1)
+                    } else {
+                        prev
+                    }
+                }
+                viewModelScope.launch {
+                    when (cardsScreenCommand.direction) {
+                        SwipeableCardDirection.Left -> {
+                            _state.update { prev ->
+                                if (prev is ScreenState.Loaded) {
+                                    prev.copy(currentCardIndex = cardsScreenCommand.index + 1)
+                                } else {
+                                    prev
+                                }
+                            }
+                        }
+
+                        SwipeableCardDirection.Right -> {
+                            addToFavouritesUseCase(
+                                cardId = cardsScreenCommand.card.id,
+                            )
+                        }
+                    }
+                }
+
+            }
+
+            is CardsScreenCommand.CreateCompilation -> {
+                viewModelScope.launch {
+                    insertCompilationUseCase(
+                        Compilation(
+                            -1,
+                            name = cardsScreenCommand.compilationName
+                        )
+                    )
+                }
+            }
+
+            is CardsScreenCommand.ToggleCompilation -> {
+                _state.update { previousState ->
+                    if (previousState is ScreenState.Loaded){
+                        val oldMap = previousState.compilations.toMutableMap()
+                        val oldValue = oldMap[cardsScreenCommand.compilation] ?: false
+                        oldMap[cardsScreenCommand.compilation] = !oldValue
+                        previousState.copy(compilations = oldMap)
+                    }else previousState
+
+                }
+            }
+
+            CardsScreenCommand.ClickSaveButton -> {
+
+            }
+        }
+    }
+
+    sealed interface CardsScreenCommand {
+
+
+        data class SwipeCard(
+            val direction: SwipeableCardDirection,
+            val card: Card,
+            val index: Int
+        ) : CardsScreenCommand
+
+        data class CreateCompilation(
+            val compilationName: String
+        ) : CardsScreenCommand
+
+
+        data class ToggleCompilation(val compilation: Compilation) : CardsScreenCommand
+
+        data object ClickSaveButton : CardsScreenCommand
+
+    }
+
+
+    sealed interface ScreenState {
+        data object Initial : ScreenState
+
+        data object Loading : ScreenState
+
+        data class Loaded(
+            val cards: List<Card>,
+            val compilations: Map<Compilation, Boolean>,
+            val currentCardIndex: Int,
+        ) : ScreenState {
+            val size = cards.size
+            val selectedCompilations
+                get() = compilations.filter {
+                    it.value
+                }.map {
+                    it.key
+                }
+
+            val isButtonEnabled: Boolean
+                get() = compilations.values.any {
+                    it
+                }
+        }
+
+    }
+
+    @AssistedFactory
+    interface Factory {
+        fun create(
+            @Assisted("bookId") bookId: String
+        ): CardsViewModel
+    }
+
+
+}

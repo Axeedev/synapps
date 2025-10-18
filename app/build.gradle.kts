@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     id("com.google.dagger.hilt.android")
+    kotlin("plugin.serialization") version "2.2.20"
 }
 
 android {
@@ -42,7 +43,7 @@ android {
 }
 
 dependencies {
-
+    implementation(libs.compose.swipeable.cards)
     //room
     implementation(libs.androidx.room.runtime)
     ksp(libs.androidx.room.compiler)
@@ -53,6 +54,8 @@ dependencies {
     implementation(libs.androidx.hilt.navigation.compose)
     //retrofit
     implementation(libs.retrofit)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.converter.kotlinx.serialization)
     //coil
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
@@ -62,8 +65,16 @@ dependencies {
     implementation(libs.androidx.core.splashscreen)
     //worker
     implementation(libs.androidx.work.runtime.ktx)
+
+    implementation(libs.androidx.hilt.work)
+    // When using Kotlin.
+    ksp(libs.androidx.hilt.compiler)
     //datastore
     implementation(libs.androidx.datastore.preferences)
+
+
+
+    implementation(libs.androidx.compose.material3)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
