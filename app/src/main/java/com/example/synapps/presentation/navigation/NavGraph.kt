@@ -2,6 +2,7 @@ package com.example.synapps.presentation.navigation
 
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -16,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -60,6 +62,9 @@ fun BottomBar(
                     navController.navigate(item.route){
                         launchSingleTop = true
                         restoreState = true
+                        popUpTo(navController.graph.findStartDestination().id) {
+                            saveState = true
+                        }
                     }},
                 icon = {
                     Icon(
@@ -166,7 +171,12 @@ fun MainNavigation(rootNavController: NavHostController) {
                 }
                 ) {
                 BooksScreen(
-                    modifier = Modifier.padding(paddingValues),
+                    modifier = Modifier.padding(
+                        PaddingValues(
+                            top = paddingValues.calculateBottomPadding(),
+                            bottom = paddingValues.calculateBottomPadding()
+                        )
+                    ),
                     onFabClicked = {},
                     onBookClicked = { bookId ->
                         rootNavController.navigate("cards/$bookId")
@@ -185,7 +195,12 @@ fun MainNavigation(rootNavController: NavHostController) {
                     )
                 }
             ) {
-                FavouritesScreen()
+                FavouritesScreen(
+                    modifier = Modifier,
+                    paddingValues = PaddingValues(
+                        bottom = paddingValues.calculateBottomPadding()
+                    )
+                )
             }
             composable(Screen.Profile.route) {
                 ProfileScreen()

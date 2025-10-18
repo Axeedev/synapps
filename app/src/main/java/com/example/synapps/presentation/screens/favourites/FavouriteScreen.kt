@@ -36,7 +36,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRowDefaults
@@ -78,139 +77,129 @@ import com.example.synapps.utils.toReadableCardFormat
 
 @Composable
 fun FavouritesScreen(
+    modifier: Modifier = Modifier,
+    paddingValues: PaddingValues,
     viewModel: FavouritesViewModel = hiltViewModel()
 ) {
 
     val state by viewModel.state.collectAsState()
     val currentState = state
-
-
-
     when (currentState) {
         FavouritesViewModel.FavouritesScreenState.Initial -> {
 
         }
-
         is FavouritesViewModel.FavouritesScreenState.Loaded -> {
+
             val navController = rememberNavController()
             val startDestination = FavouritesScreen.Compilations.route
             var selected by rememberSaveable { mutableIntStateOf(0) }
-            Scaffold(
-                containerColor = MaterialTheme.colorScheme.background,
-                topBar = {
-                    CenterAlignedTopAppBar(
-                        title = {
-                            Text(
-                                text = "Сохранённые",
-                                color = MaterialTheme.colorScheme.onBackground,
-                                fontSize = 27.sp,
-                                fontWeight = FontWeight.Normal
-                            )
-                        },
-                        colors = TopAppBarDefaults.topAppBarColors(MaterialTheme.colorScheme.background)
-                    )
-                }
-            ) { paddingValues ->
-
-                Column(modifier = Modifier.padding(paddingValues)) {
-
-
-                    SecondaryTabRow(
-                        selectedTabIndex = selected,
-                        modifier = Modifier
-                            .padding(horizontal = 16.dp)
-                            .clip(RoundedCornerShape(9.dp)),
-                        containerColor = Color(0xFFEEEEEF),
-                        indicator = {
-                            TabRowDefaults.SecondaryIndicator(
-                                color = Color.Transparent
-                            )
-                        },
-                        divider = {
-                            HorizontalDivider(
-                                color = Color.Transparent
-                            )
-                        }
-
-                    ) {
-                        FavouritesTabs.entries.forEachIndexed { index, tab ->
-                            Tab(
-                                modifier = Modifier
-                                    .sizeIn(maxHeight = 32.dp)
-                                    .padding(
-                                        horizontal = 3.dp,
-                                        vertical = 3.dp
-                                    )
-                                    .clip(RoundedCornerShape(9.dp))
-                                    .background(
-                                        color = if (selected == index) MaterialTheme.colorScheme.background
-                                        else Color(0xFFEEEEEF)
-                                    ),
-                                selected = selected == index,
-                                onClick = {
-                                    navController.navigate(tab.screen.route)
-                                    selected = index
-                                },
-                                text = {
-                                    Text(
-                                        text = tab.label,
-                                        color = Color.Black,
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                },
-                                selectedContentColor = Color.Transparent,
-                                unselectedContentColor = Color.Transparent,
-
-                            )
-                        }
+            Column(modifier = Modifier.padding(paddingValues)) {
+                CenterAlignedTopAppBar(
+                    title = {
+                        Text(
+                            text = "Сохранённые",
+                            color = MaterialTheme.colorScheme.onBackground,
+                            fontSize = 27.sp,
+                            fontWeight = FontWeight.Normal
+                        )
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(Color.Transparent)
+                )
+                SecondaryTabRow(
+                    selectedTabIndex = selected,
+                    modifier = Modifier
+                        .padding(horizontal = 16.dp)
+                        .clip(RoundedCornerShape(9.dp)),
+                    containerColor = Color(0xFFEEEEEF),
+                    indicator = {
+                        TabRowDefaults.SecondaryIndicator(
+                            color = Color.Transparent
+                        )
+                    },
+                    divider = {
+                        HorizontalDivider(
+                            color = Color.Transparent
+                        )
                     }
-                    FavouritesNavGraph(
-                        modifier = Modifier.padding(),
-                        navController = navController,
-                        startDestination = startDestination,
-                        value = currentState.queryCompilations,
-                        onValueChange = {
-                            viewModel.processCommand(
-                                FavouritesViewModel.FavouritesCommand.InputQuerySearchCompilations(
-                                    it
+                ) {
+                    FavouritesTabs.entries.forEachIndexed { index, tab ->
+                        Tab(
+                            modifier = Modifier
+                                .sizeIn(maxHeight = 32.dp)
+                                .padding(
+                                    horizontal = 3.dp,
+                                    vertical = 3.dp
                                 )
-                            )
-                        },
-                        compilations = currentState.compilations,
-                        onCompilationClick = {
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(
+                                    color = if (selected == index) MaterialTheme.colorScheme.background
+                                    else Color(0xFFEEEEEF)
+                                ),
+                            selected = selected == index,
+                            onClick = {
+                                navController.navigate(tab.screen.route)
+                                selected = index
+                            },
+                            text = {
+                                Text(
+                                    text = tab.label,
+                                    color = Color.Black,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            },
+                            selectedContentColor = Color.Transparent,
+                            unselectedContentColor = Color.Transparent,
 
-                        },
-                        query = currentState.queryCards,
-                        onQueryChange = {
-                            viewModel.processCommand(
-                                FavouritesViewModel.FavouritesCommand.InputQuerySearchCards(
-                                    it
-                                )
                             )
-                        },
-                        filterTypes = currentState.filterTypes,
-                        onTypeClick = {
-                            viewModel.processCommand(
-                                FavouritesViewModel.FavouritesCommand.ToggleType(
-                                    it
-                                )
-                            )
-                        },
-                        paddingValues = paddingValues,
-                        favoriteCards = currentState.favouriteCards,
-                        onDeleteCardClicked = {
-                            viewModel.processCommand(
-                                FavouritesViewModel.FavouritesCommand.RemoveFromFavourites(
-                                    it.id
-                                )
-                            )
-                        },
-                    )
+                    }
                 }
+                FavouritesNavGraph(
+                    modifier = Modifier,
+                    navController = navController,
+                    startDestination = startDestination,
+                    value = currentState.queryCompilations,
+                    onValueChange = {
+                        viewModel.processCommand(
+                            FavouritesViewModel.FavouritesCommand.InputQuerySearchCompilations(
+                                it
+                            )
+                        )
+                    },
+                    compilations = currentState.compilations,
+                    onCompilationClick = {
 
+                    },
+                    query = currentState.queryCards,
+                    onQueryChange = {
+                        viewModel.processCommand(
+                            FavouritesViewModel.FavouritesCommand.InputQuerySearchCards(
+                                it
+                            )
+                        )
+                    },
+                    filterTypes = currentState.filterTypes,
+                    onTypeClick = {
+                        viewModel.processCommand(
+                            FavouritesViewModel.FavouritesCommand.ToggleType(
+                                it
+                            )
+                        )
+                    },
+                    paddingValues = paddingValues,
+                    favoriteCards = currentState.favouriteCards,
+                    onDeleteCardClicked = {
+                        viewModel.processCommand(
+                            FavouritesViewModel.FavouritesCommand.RemoveFromFavourites(
+                                it.id
+                            )
+                        )
+                    },
+                )
             }
+
         }
+
         is FavouritesViewModel.FavouritesScreenState.Loading -> {
             Box(
                 modifier = Modifier
@@ -332,6 +321,7 @@ fun TestCard(
         }
     }
 }
+
 @Composable
 private fun LeftSign(
     modifier: Modifier = Modifier,
@@ -463,7 +453,7 @@ fun AllCards(
 
 ) {
     LazyColumn(
-        modifier = modifier.padding(start = 16.dp, end = 16.dp, bottom = 40.dp),
+        modifier = modifier.padding(start = 16.dp, end = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {
@@ -514,7 +504,7 @@ fun CompilationsScreen(
     LazyColumn(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, bottom = 80.dp),
+            .padding(start = 16.dp, end = 16.dp),
     ) {
         item {
             Spacer(Modifier.size(16.dp))
@@ -564,7 +554,7 @@ fun CompilationCard(
             text = compilation.name,
             fontSize = 17.sp,
             color = MaterialTheme.colorScheme.onBackground,
-            )
+        )
         HorizontalDivider(
             Modifier
                 .padding(start = 16.dp, end = 16.dp),
@@ -601,7 +591,7 @@ fun FavouritesNavGraph(
                 slideIntoContainer(
                     towards = AnimatedContentTransitionScope.SlideDirection.Right,
                     animationSpec = tween(200),
-                    initialOffset = {it/2}
+                    initialOffset = { it / 2 }
                 )
             },
         ) {
@@ -620,7 +610,7 @@ fun FavouritesNavGraph(
                     towards = AnimatedContentTransitionScope.SlideDirection.Left,
                     animationSpec = tween(200),
                     initialOffset = {
-                        it/2
+                        it / 2
                     }
                 )
             }
