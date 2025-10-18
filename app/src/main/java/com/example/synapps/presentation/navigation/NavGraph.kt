@@ -39,9 +39,7 @@ fun BottomBar(
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
-
-
-
+    
     NavigationBar(
         containerColor = MaterialTheme.colorScheme.onBackground,
         contentColor = MaterialTheme.colorScheme.onBackground
@@ -96,7 +94,6 @@ fun RootNavHost(navController: NavHostController) {
         composable("main") {
             MainNavigation(rootNavController = navController)
         }
-
         composable(
             route = "cards/{id}",
             arguments = listOf(navArgument("id") { type = NavType.StringType }),

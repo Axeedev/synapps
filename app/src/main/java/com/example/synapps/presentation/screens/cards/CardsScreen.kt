@@ -1,5 +1,14 @@
 package com.example.synapps.presentation.screens.cards
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideIn
+import androidx.compose.animation.slideOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -7,6 +16,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,7 +25,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -58,6 +67,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -102,6 +112,7 @@ fun CardsScreen(
         CardsViewModel.ScreenState.Initial -> {
 
         }
+
         is CardsViewModel.ScreenState.Loaded -> {
 
             val state = rememberSwipeableCardsState(
@@ -196,7 +207,7 @@ fun CardsScreen(
                         }
                     )
                     Spacer(modifier = Modifier.weight(1f))
-                    
+
                     BottomPanel(
                         currentIndex = currentState.currentCardIndex,
                         listSize = currentState.size,
@@ -219,15 +230,58 @@ fun CardsScreen(
                                 navController = navController,
                                 startDestination = Screen.Compilations.route
                             ) {
-                                composable(Screen.Compilations.route) {
+                                composable(
+                                    Screen.Compilations.route,
+                                    popEnterTransition = {
+                                        slideIntoContainer(
+                                            towards = AnimatedContentTransitionScope.SlideDirection.Right,
+                                            animationSpec = tween(100, delayMillis = 50),
+                                            initialOffset = {
+                                                it / 2
+                                            }
+                                        )
+                                    },
+                                    sizeTransform = {
+                                        SizeTransform(clip = false)
+                                    },
+                                ) {
                                     BottomSheetContent(
                                         compilations = currentState.compilations,
                                         onCreateCompilationClick = {
                                             navController.navigate(Screen.CreateCompilation.route)
+                                        },
+                                        onCheckedChange = {
+                                            viewModel.processCommand(
+                                                CardsViewModel.CardsScreenCommand.ToggleCompilation(
+                                                    it
+                                                )
+                                            )
+                                        },
+                                        isButtonEnabled = currentState.isButtonEnabled,
+                                        onSaveButtonClick = {
+                                            scope.launch { sheetState.hide() }.invokeOnCompletion {
+                                                if (!sheetState.isVisible){
+                                                    showBottomSheet = false
+                                                }
+                                            }
                                         }
                                     )
                                 }
-                                composable(Screen.CreateCompilation.route) {
+                                composable(
+                                    route = Screen.CreateCompilation.route,
+                                    sizeTransform = {
+                                        SizeTransform(clip = false)
+                                    },
+                                    enterTransition = {
+                                        slideIntoContainer(
+                                            towards = AnimatedContentTransitionScope.SlideDirection.Left,
+                                            animationSpec = tween(100, delayMillis = 50),
+                                            initialOffset = {
+                                                it / 2
+                                            }
+                                        )
+                                    }
+                                ) {
                                     CreateCompilationScreen(
                                         onSaveClicked = { name ->
                                             viewModel.processCommand(
@@ -473,93 +527,88 @@ fun Cards(
 @Composable
 fun BottomSheetContent(
     modifier: Modifier = Modifier,
-    compilations: List<Compilation>,
-    onCreateCompilationClick: () -> Unit
+    compilations: Map<Compilation, Boolean>,
+    onCreateCompilationClick: () -> Unit,
+    onCheckedChange: (Compilation) -> Unit,
+    isButtonEnabled: Boolean,
+    onSaveButtonClick: () -> Unit
 ) {
-    LazyColumn(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        item {
-            Text(
-                text = "Сохранить",
-                fontSize = 28.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-            Text(
-                text = "Сохраняйте, чтобы прочесть вновь",
-                fontSize = 13.sp,
-                color = Color(0xFF8A8A8E)
-            )
-            Spacer(Modifier.size(16.dp))
-        }
-        item {
-            SearchField(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp)
-                    .clip(RoundedCornerShape(10.dp)),
-                value = "",
-                label = "Найти подборку"
-            ) {
-            }
-
-        }
-        item {
-            Button(
-                modifier = Modifier
-                    .fillMaxWidth(),
-                colors = ButtonDefaults.textButtonColors(
-                    containerColor = Color(0xFFEEEEEF),
-                    contentColor = Color(0xFF007AFF)
-                ),
-                onClick = {
-                    onCreateCompilationClick.invoke()
-                },
-                shape = RoundedCornerShape(40.dp)
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.add),
-                    contentDescription = "create compilation"
-                )
-                Spacer(Modifier.size(8.dp))
+    Box{
+        LazyColumn(
+            modifier = modifier,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(bottom = 80.dp)
+        ) {
+            item {
                 Text(
-                    text = "Создать подборку",
-                    fontSize = 15.sp
+                    text = "Сохранить",
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground
                 )
+                Text(
+                    text = "Сохраняйте, чтобы прочесть вновь",
+                    fontSize = 13.sp,
+                    color = Color(0xFF8A8A8E)
+                )
+                Spacer(Modifier.size(16.dp))
             }
-        }
-        itemsIndexed(
-            items = compilations,
-            key = { index, compilation ->
-                index
-            }
-        ) { index, compilation ->
-            if (compilations.isEmpty()){
-                Box(
+            item {
+                SearchField(
                     modifier = Modifier
-                    .fillMaxSize(),
-                    contentAlignment = Alignment.Center
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp)
+                        .clip(RoundedCornerShape(10.dp)),
+                    value = "",
+                    label = "Найти подборку"
                 ) {
+                }
+
+            }
+            item {
+                Button(
+                    modifier = Modifier
+                        .fillMaxWidth(),
+                    colors = ButtonDefaults.textButtonColors(
+                        containerColor = Color(0xFFEEEEEF),
+                        contentColor = Color(0xFF007AFF),
+                    ),
+                    onClick = {
+                        onCreateCompilationClick.invoke()
+                    },
+                    shape = RoundedCornerShape(40.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.add),
+                        contentDescription = "create compilation"
+                    )
+                    Spacer(Modifier.size(8.dp))
                     Text(
-                        text = "Здесь пока ничего нет",
-                        color = Color(0xFF007AFF),
-                        fontSize = 17.sp
+                        text = "Создать подборку",
+                        fontSize = 15.sp
                     )
                 }
             }
-            else{
-                CompilationWithCheckboxItem(
-                    compilation = compilation,
-                    isChecked = true,
-                    onCheckedChange = {}
-                )
-            }
 
+            compilations.forEach { compilation, isSelected ->
+                item {
+                    CompilationWithCheckboxItem(
+                        compilation = compilation,
+                        isChecked = isSelected
+                    ) {
+                        onCheckedChange(compilation)
+                    }
+                }
+            }
         }
+        if (isButtonEnabled){
+            AnimateSaveButton(modifier = Modifier.align(Alignment.BottomCenter), onSaveButtonClick = onSaveButtonClick)
+        }
+
     }
+
 }
+
 
 @Composable
 fun CompilationWithCheckboxItem(
@@ -678,5 +727,57 @@ fun CreateCompilationScreen(
                 fontSize = 17.sp
             )
         }
+        Spacer(Modifier.size(24.dp))
     }
 }
+
+@Composable
+fun SaveButton(
+    onSaveButtonClick: () -> Unit
+){
+    Button(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 40.dp),
+        shape = RoundedCornerShape(12.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = Color(0xFF007AFF),
+            contentColor = MaterialTheme.colorScheme.background
+        ),
+        onClick = {
+            onSaveButtonClick.invoke()
+        }
+    ) {
+        Text("Сохранить карточку")
+    }
+}
+
+@Composable
+fun AnimateSaveButton(
+    modifier: Modifier,
+    onSaveButtonClick: () -> Unit
+){
+    val state = remember {
+        MutableTransitionState(false).apply {
+            targetState = true
+        }
+    }
+    AnimatedVisibility(
+        modifier = modifier,
+        visibleState = state,
+        enter = fadeIn(animationSpec = tween(500)) + slideIn(
+            animationSpec = tween(500),
+            initialOffset = { IntOffset(0,it.height) }
+        ),
+        exit = fadeOut(animationSpec = tween(500) ) + slideOut(
+            animationSpec = tween(500),
+            targetOffset = {
+                IntOffset(0, it.height)
+            }
+        )
+    ) {
+        SaveButton(onSaveButtonClick = onSaveButtonClick)
+    }
+}
+
+

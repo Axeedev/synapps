@@ -82,6 +82,7 @@ class FavouritesViewModel @Inject constructor(
             is FavouritesCommand.InputQuerySearchCompilations -> {
                 _queryCompilations.value = command.query
             }
+
         }
     }
 
@@ -149,12 +150,12 @@ class FavouritesViewModel @Inject constructor(
                     searchCompilationUseCase(query)
                 }
             }
-            .onEach {
+            .onEach {compilations ->
                 _state.update { previous ->
                     if (previous is FavouritesScreenState.Loaded){
-                        previous.copy(compilations = it)
+                        previous.copy(compilations = compilations)
                     }else{
-                        FavouritesScreenState.Loaded(compilations = it)
+                        FavouritesScreenState.Loaded(compilations = compilations)
                     }
                 }
             }

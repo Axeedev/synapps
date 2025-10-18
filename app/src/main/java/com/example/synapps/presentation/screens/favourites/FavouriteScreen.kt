@@ -10,6 +10,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -196,6 +197,7 @@ fun FavouritesScreen(
                                 )
                             )
                         },
+                        paddingValues = paddingValues,
                         favoriteCards = currentState.favouriteCards,
                         onDeleteCardClicked = {
                             viewModel.processCommand(
@@ -209,7 +211,6 @@ fun FavouritesScreen(
 
             }
         }
-
         is FavouritesViewModel.FavouritesScreenState.Loading -> {
             Box(
                 modifier = Modifier
@@ -222,8 +223,6 @@ fun FavouritesScreen(
             }
         }
     }
-
-
 }
 
 
@@ -301,7 +300,7 @@ fun TestCard(
                     containerColor = MaterialTheme.colorScheme.background,
                     shape = RoundedCornerShape(16.dp),
                     border = BorderStroke(
-                        width = 0.5.dp,
+                        width = 0.3.dp,
                         color = MaterialTheme.colorScheme.onBackground
                     )
                 ) {
@@ -330,12 +329,9 @@ fun TestCard(
                     )
                 }
             }
-
-
         }
     }
 }
-
 @Composable
 private fun LeftSign(
     modifier: Modifier = Modifier,
@@ -358,7 +354,10 @@ private fun LeftSign(
                     }
                 }
             ),
-        shape = RoundedCornerShape(topEnd = 16.dp, bottomEnd = 16.dp),
+        shape = RoundedCornerShape(
+            topEnd = 16.dp,
+            bottomEnd = 16.dp
+        ),
         colors = CardDefaults.cardColors(
             contentColor = Color.Transparent,
             containerColor = Color.Transparent
@@ -459,12 +458,13 @@ fun AllCards(
     filterTypes: Map<Type, Boolean>,
     onTypeClick: (Type) -> Unit,
     favouriteCards: List<Card>,
-    onDeleteCardClicked: (Card) -> Unit
+    onDeleteCardClicked: (Card) -> Unit,
+    paddingValues: PaddingValues
 
 ) {
     LazyColumn(
-        modifier = modifier.padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        modifier = modifier.padding(start = 16.dp, end = 16.dp, bottom = 40.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {
             Spacer(Modifier.size(16.dp))
@@ -508,12 +508,13 @@ fun CompilationsScreen(
     value: String,
     onValueChange: (String) -> Unit,
     compilations: List<Compilation>,
+    paddingValues: PaddingValues,
     onCompilationClick: (Compilation) -> Unit
 ) {
     LazyColumn(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
+            .padding(start = 16.dp, end = 16.dp, bottom = 80.dp),
     ) {
         item {
             Spacer(Modifier.size(16.dp))
@@ -581,6 +582,7 @@ fun FavouritesNavGraph(
     onValueChange: (String) -> Unit,
     compilations: List<Compilation>,
     onCompilationClick: (Compilation) -> Unit,
+    paddingValues: PaddingValues,
     query: String,
     onQueryChange: (String) -> Unit,
     filterTypes: Map<Type, Boolean>,
@@ -607,6 +609,7 @@ fun FavouritesNavGraph(
                 value = value,
                 onValueChange = onValueChange,
                 compilations = compilations,
+                paddingValues = paddingValues,
                 onCompilationClick = onCompilationClick
             )
         }
@@ -628,7 +631,8 @@ fun FavouritesNavGraph(
                 filterTypes = filterTypes,
                 onTypeClick = onTypeClick,
                 favouriteCards = favoriteCards,
-                onDeleteCardClicked = onDeleteCardClicked
+                onDeleteCardClicked = onDeleteCardClicked,
+                paddingValues = paddingValues
             )
         }
     }

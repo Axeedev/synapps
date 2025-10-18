@@ -47,7 +47,7 @@ class CardsViewModel @AssistedInject constructor(
                 _state.update { previous ->
                     if (previous is ScreenState.Loaded) {
                         previous.copy(cards = list)
-                    } else ScreenState.Loaded(cards = list, listOf(), 0)
+                    } else ScreenState.Loaded(cards = list, mapOf(), 0)
 
                 }
             }.launchIn(viewModelScope)
@@ -56,8 +56,14 @@ class CardsViewModel @AssistedInject constructor(
             .onEach { list ->
                 _state.update { previous ->
                     if (previous is ScreenState.Loaded) {
-                        previous.copy(compilations = list)
-                    } else ScreenState.Loaded(listOf(), list, 0)
+                        val map = list.associateWith {
+                            previous.compilations[it] ?: false
+                        }
+                        previous.copy(compilations = map)
+                    } else {
+                        val map = list.associateWith { false }
+                        ScreenState.Loaded(listOf(), map, 0)
+                    }
                 }
             }
             .launchIn(viewModelScope)
@@ -107,6 +113,22 @@ class CardsViewModel @AssistedInject constructor(
                     )
                 }
             }
+
+            is CardsScreenCommand.ToggleCompilation -> {
+                _state.update { previousState ->
+                    if (previousState is ScreenState.Loaded){
+                        val oldMap = previousState.compilations.toMutableMap()
+                        val oldValue = oldMap[cardsScreenCommand.compilation] ?: false
+                        oldMap[cardsScreenCommand.compilation] = !oldValue
+                        previousState.copy(compilations = oldMap)
+                    }else previousState
+
+                }
+            }
+
+            CardsScreenCommand.ClickSaveButton -> {
+
+            }
         }
     }
 
@@ -124,6 +146,10 @@ class CardsViewModel @AssistedInject constructor(
         ) : CardsScreenCommand
 
 
+        data class ToggleCompilation(val compilation: Compilation) : CardsScreenCommand
+
+        data object ClickSaveButton : CardsScreenCommand
+
     }
 
 
@@ -134,10 +160,21 @@ class CardsViewModel @AssistedInject constructor(
 
         data class Loaded(
             val cards: List<Card>,
-            val compilations: List<Compilation>,
-            val currentCardIndex: Int
+            val compilations: Map<Compilation, Boolean>,
+            val currentCardIndex: Int,
         ) : ScreenState {
             val size = cards.size
+            val selectedCompilations
+                get() = compilations.filter {
+                    it.value
+                }.map {
+                    it.key
+                }
+
+            val isButtonEnabled: Boolean
+                get() = compilations.values.any {
+                    it
+                }
         }
 
     }
