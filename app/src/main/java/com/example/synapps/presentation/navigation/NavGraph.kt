@@ -1,5 +1,7 @@
 package com.example.synapps.presentation.navigation
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -37,6 +39,8 @@ fun BottomBar(
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
+
+
 
     NavigationBar(
         containerColor = MaterialTheme.colorScheme.onBackground,
@@ -95,7 +99,16 @@ fun RootNavHost(navController: NavHostController) {
 
         composable(
             route = "cards/{id}",
-            arguments = listOf(navArgument("id") { type = NavType.StringType })
+            arguments = listOf(navArgument("id") { type = NavType.StringType }),
+            enterTransition = {
+                slideIntoContainer(
+                    towards = AnimatedContentTransitionScope.SlideDirection.Left,
+                    animationSpec = tween(200),
+                    initialOffset = {
+                        it / 2
+                    }
+                )
+            }
         ) { backStackEntry ->
             val id = backStackEntry.arguments?.getString("id")!!
             CardsScreen(
@@ -118,20 +131,63 @@ fun MainNavigation(rootNavController: NavHostController) {
         NavHost(
             navController = bottomNavController,
             startDestination = Screen.MainScreen.route,
-            modifier = Modifier.padding(paddingValues)
         ) {
-            composable(Screen.MainScreen.route) {
+            composable(
+                Screen.MainScreen.route,enterTransition = {
+                    slideIntoContainer(
+                        towards = AnimatedContentTransitionScope.SlideDirection.Left,
+                        animationSpec = tween(200),
+                        initialOffset = {
+                            it / 2
+                        }
+                    )
+                }
+            ) {
                 MainScreen()
             }
-            composable(Screen.Books.route) {
+            composable(
+                Screen.Books.route,
+                enterTransition = {
+                    if (bottomNavController.previousBackStackEntry?.destination?.route == Screen.Saved.route){
+                        slideIntoContainer(
+                            towards = AnimatedContentTransitionScope.SlideDirection.Right,
+                            animationSpec = tween(200),
+                            initialOffset = {
+                                it / 2
+                            }
+
+                        )
+                    } else{
+                        slideIntoContainer(
+                            towards = AnimatedContentTransitionScope.SlideDirection.Left,
+                            animationSpec = tween(200),
+                            initialOffset = {
+                                it / 2
+                            }
+                        )
+                    }
+                }
+                ) {
                 BooksScreen(
+                    modifier = Modifier.padding(paddingValues),
                     onFabClicked = {},
                     onBookClicked = { bookId ->
                         rootNavController.navigate("cards/$bookId")
                     }
                 )
             }
-            composable(Screen.Saved.route) {
+            composable(
+                route = Screen.Saved.route,
+                enterTransition = {
+                    slideIntoContainer(
+                        towards = AnimatedContentTransitionScope.SlideDirection.Left,
+                        animationSpec = tween(200),
+                        initialOffset = {
+                            it / 2
+                        }
+                    )
+                }
+            ) {
                 FavouritesScreen()
             }
             composable(Screen.Profile.route) {

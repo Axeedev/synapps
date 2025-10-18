@@ -3,6 +3,7 @@ package com.example.synapps.data.mappers
 import com.example.synapps.data.local.dbmodels.BookEntity
 import com.example.synapps.data.local.dbmodels.CardEntity
 import com.example.synapps.data.local.dbmodels.CardWithBookEntity
+import com.example.synapps.data.local.dbmodels.CompilationEntity
 import com.example.synapps.data.remote.dtos.AuthorDto
 import com.example.synapps.data.remote.dtos.BookDto
 import com.example.synapps.data.remote.dtos.CardDto
@@ -12,6 +13,7 @@ import com.example.synapps.data.remote.dtos.TagDto
 import com.example.synapps.domain.entities.Author
 import com.example.synapps.domain.entities.Book
 import com.example.synapps.domain.entities.Card
+import com.example.synapps.domain.entities.Compilation
 import com.example.synapps.domain.entities.Genre
 import com.example.synapps.domain.entities.Reference
 import com.example.synapps.domain.entities.Tag
@@ -75,3 +77,7 @@ fun CardDto.toEntity(bookId: String) = CardEntity(
     type = type,
     content = context
 )
+
+fun Compilation.toCompilationEntity() = CompilationEntity(0, name)
+
+fun CompilationEntity.toCompilation() = Compilation(id, name)

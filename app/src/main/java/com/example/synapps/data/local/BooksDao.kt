@@ -7,6 +7,7 @@ import androidx.room.Query
 import com.example.synapps.data.local.dbmodels.BookEntity
 import com.example.synapps.data.local.dbmodels.CardEntity
 import com.example.synapps.data.local.dbmodels.CardWithBookEntity
+import com.example.synapps.data.local.dbmodels.CompilationEntity
 import kotlinx.coroutines.flow.Flow
 
 
@@ -42,6 +43,7 @@ interface BooksDao {
     """)
     fun getFavouriteCards() : Flow<List<CardWithBookEntity>>
 
+
     @Query("""
         SELECT cards.*, books.title, books.authors 
         FROM cards INNER JOIN books on cards.bookId == books.bookId
@@ -64,5 +66,14 @@ interface BooksDao {
         OR type LIKE '%' || :query || '%' OR title LIKE '%' || :query || '%')
     """)
     fun getFavouriteCardsByQueryAndTopics(query: String, topics: List<String>): Flow<List<CardWithBookEntity>>
+
+    @Query("SELECT * FROM compilations")
+    fun getAllCompilations() : Flow<List<CompilationEntity>>
+
+    @Insert
+    suspend fun insertCompilation(compilationEntity: CompilationEntity)
+
+    @Query("SELECT * FROM compilations WHERE name LIKE '%'||:query||'%'")
+    fun searchCompilation(query: String): Flow<List<CompilationEntity>>
 
 }

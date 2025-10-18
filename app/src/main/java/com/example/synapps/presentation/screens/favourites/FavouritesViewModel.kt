@@ -3,15 +3,19 @@ package com.example.synapps.presentation.screens.favourites
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.synapps.domain.entities.Card
+import com.example.synapps.domain.entities.Compilation
 import com.example.synapps.domain.entities.Type
 import com.example.synapps.domain.usecases.DeleteFromFavouritesUseCase
+import com.example.synapps.domain.usecases.GetAllCompilationsUseCase
 import com.example.synapps.domain.usecases.GetCardsByQueryAndTopicsUseCase
 import com.example.synapps.domain.usecases.GetCardsByTopicsUseCase
+import com.example.synapps.domain.usecases.SearchCompilationUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.flatMapLatest
@@ -28,7 +32,9 @@ import javax.inject.Inject
 class FavouritesViewModel @Inject constructor(
     private val deleteFromFavouritesUseCase: DeleteFromFavouritesUseCase,
     private val getCardsByTopicsUseCase: GetCardsByTopicsUseCase,
-    private val getCardsByQueryAndTopicsUseCase: GetCardsByQueryAndTopicsUseCase
+    private val getCardsByQueryAndTopicsUseCase: GetCardsByQueryAndTopicsUseCase,
+    private val getAllCompilationsUseCase: GetAllCompilationsUseCase,
+    private val searchCompilationUseCase: SearchCompilationUseCase
 ) : ViewModel() {
 
     private val _state: MutableStateFlow<FavouritesScreenState> = MutableStateFlow(
@@ -37,19 +43,21 @@ class FavouritesViewModel @Inject constructor(
     val state
         get() = _state.asStateFlow()
 
-    private val _query = MutableStateFlow("")
+    private val _queryCards = MutableStateFlow("")
+    private val _queryCompilations = MutableStateFlow("")
 
     init {
         subscribeQueryAndTypes()
         subscribeSelectedTypes()
+        subscribeCompilations()
 
 
     }
 
     fun processCommand(command: FavouritesCommand) {
         when (command) {
-            is FavouritesCommand.InputQuery -> {
-                _query.value = command.query
+            is FavouritesCommand.InputQuerySearchCards -> {
+                _queryCards.value = command.query
             }
 
             is FavouritesCommand.RemoveFromFavourites -> {
@@ -70,6 +78,10 @@ class FavouritesViewModel @Inject constructor(
 
                 }
             }
+
+            is FavouritesCommand.InputQuerySearchCompilations -> {
+                _queryCompilations.value = command.query
+            }
         }
     }
 
@@ -86,19 +98,18 @@ class FavouritesViewModel @Inject constructor(
                 _state.update { previous ->
                     if (previous is FavouritesScreenState.Loaded) {
                         previous.copy(favouriteCards = list)
-                    } else FavouritesScreenState.Loaded(favouriteCards = list)
+                    } else FavouritesScreenState.Loaded(favouriteCards = list, compilations = listOf())
                 }
             }
         }.launchIn(viewModelScope)
     }
 
     private fun subscribeQueryAndTypes() {
-
-        _query
+        _queryCards
             .onEach { query ->
                 _state.update { prev ->
                     if (prev is FavouritesScreenState.Loaded) {
-                        prev.copy(query = query)
+                        prev.copy(queryCards = query)
                     } else prev
                 }
             }.flatMapLatest { query ->
@@ -117,10 +128,37 @@ class FavouritesViewModel @Inject constructor(
                         _state.update { prev ->
                             if (prev is FavouritesScreenState.Loaded) {
                                 prev.copy(favouriteCards = list)
-                            } else FavouritesScreenState.Loaded(favouriteCards = list)
+                            } else FavouritesScreenState.Loaded(favouriteCards = list, compilations = listOf())
                         }
                     }
             }.launchIn(viewModelScope)
+    }
+    private fun subscribeCompilations(){
+        _queryCompilations.onEach { query ->
+            _state.update { prev ->
+                if (prev is FavouritesScreenState.Loaded) {
+                    prev.copy(queryCompilations = query)
+                } else prev
+            }
+        }
+            .debounce(300)
+            .flatMapLatest{query ->
+                if (query.isEmpty()){
+                    getAllCompilationsUseCase()
+                }else{
+                    searchCompilationUseCase(query)
+                }
+            }
+            .onEach {
+                _state.update { previous ->
+                    if (previous is FavouritesScreenState.Loaded){
+                        previous.copy(compilations = it)
+                    }else{
+                        FavouritesScreenState.Loaded(compilations = it)
+                    }
+                }
+            }
+            .launchIn(viewModelScope)
     }
 
 
@@ -132,12 +170,14 @@ class FavouritesViewModel @Inject constructor(
 
         data class Loaded(
             val favouriteCards: List<Card> = listOf(),
-            val query: String = "",
+            val queryCards: String = "",
+            val queryCompilations: String = "",
             val filterTypes: Map<Type, Boolean> = mapOf(
                 Type.THESIS to true,
                 Type.IDEA to true,
                 Type.CONCEPT to true
             ),
+            val compilations: List<Compilation> = listOf()
         ) : FavouritesScreenState {
 
             val selectedTypes
@@ -152,11 +192,10 @@ class FavouritesViewModel @Inject constructor(
 
     sealed interface FavouritesCommand {
 
-        data class InputQuery(val query: String) : FavouritesCommand
-
+        data class InputQuerySearchCards(val query: String) : FavouritesCommand
+        data class InputQuerySearchCompilations(val query: String) : FavouritesCommand
         data class RemoveFromFavourites(
             val cardId: String,
-            val isFavourite: Boolean
         ) : FavouritesCommand
 
         data class ToggleType(val type: Type) : FavouritesCommand

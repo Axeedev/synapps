@@ -14,12 +14,15 @@ import com.example.synapps.data.local.dbmodels.CardEntity
 import com.example.synapps.data.mappers.toBook
 import com.example.synapps.data.mappers.toBookEntity
 import com.example.synapps.data.mappers.toCard
+import com.example.synapps.data.mappers.toCompilation
+import com.example.synapps.data.mappers.toCompilationEntity
 import com.example.synapps.data.mappers.toEntity
 import com.example.synapps.data.remote.ApiService
 import com.example.synapps.data.remote.dtos.BookInfoDto
 import com.example.synapps.data.remote.dtos.BooksResponse
 import com.example.synapps.domain.entities.Book
 import com.example.synapps.domain.entities.Card
+import com.example.synapps.domain.entities.Compilation
 import com.example.synapps.domain.repository.BooksRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -68,6 +71,18 @@ class BooksRepositoryImpl @Inject constructor(
             Log.d("BooksRepositoryImpl", "sql exception: ${e.message}")
         }
 
+    }
+
+    override fun getAllCompilations(): Flow<List<Compilation>> {
+        return dao.getAllCompilations().map {list ->
+            list.map {
+                it.toCompilation()
+            }
+        }
+    }
+
+    override suspend fun insertCompilation(compilation: Compilation) {
+        dao.insertCompilation(compilation.toCompilationEntity())
     }
 
     override fun getFavouriteCards(): Flow<List<Card>> {
@@ -196,6 +211,14 @@ class BooksRepositoryImpl @Inject constructor(
             existingWorkPolicy = ExistingWorkPolicy.KEEP,
             request = request
         )
+    }
+
+    override fun searchCompilations(query: String): Flow<List<Compilation>> {
+        return dao.searchCompilation(query).map { list->
+            list.map {
+                it.toCompilation()
+            }
+        }
     }
 
     override suspend fun updateBooksAndCards() {

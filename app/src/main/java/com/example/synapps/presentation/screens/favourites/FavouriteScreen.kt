@@ -2,6 +2,9 @@
 
 package com.example.synapps.presentation.screens.favourites
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -20,25 +24,32 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SecondaryTabRow
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,16 +58,22 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
 import com.example.synapps.R
 import com.example.synapps.domain.entities.Card
+import com.example.synapps.domain.entities.Compilation
 import com.example.synapps.domain.entities.Type
+import com.example.synapps.presentation.navigation.FavouritesScreen
+import com.example.synapps.presentation.navigation.FavouritesTabs
 import com.example.synapps.utils.toFirstUppercase
 import com.example.synapps.utils.toReadableCardFormat
-import kotlin.collections.component1
-import kotlin.collections.component2
 
 @Composable
 fun FavouritesScreen(
@@ -74,65 +91,121 @@ fun FavouritesScreen(
         }
 
         is FavouritesViewModel.FavouritesScreenState.Loaded -> {
+            val navController = rememberNavController()
+            val startDestination = FavouritesScreen.Compilations.route
+            var selected by rememberSaveable { mutableIntStateOf(0) }
             Scaffold(
+                containerColor = MaterialTheme.colorScheme.background,
                 topBar = {
-                    TopAppBar(
+                    CenterAlignedTopAppBar(
                         title = {
                             Text(
-                                text = "Сохранённые"
+                                text = "Сохранённые",
+                                color = MaterialTheme.colorScheme.onBackground,
+                                fontSize = 27.sp,
+                                fontWeight = FontWeight.Normal
                             )
                         },
                         colors = TopAppBarDefaults.topAppBarColors(MaterialTheme.colorScheme.background)
                     )
                 }
             ) { paddingValues ->
-                LazyColumn(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                    contentPadding = paddingValues
-                ) {
-                    item {
 
-                        SearchField(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 4.dp)
-                                .clip(RoundedCornerShape(10.dp)),
-                            value = currentState.query
-                        ) {
+                Column(modifier = Modifier.padding(paddingValues)) {
+
+
+                    SecondaryTabRow(
+                        selectedTabIndex = selected,
+                        modifier = Modifier
+                            .padding(horizontal = 16.dp)
+                            .clip(RoundedCornerShape(9.dp)),
+                        containerColor = Color(0xFFEEEEEF),
+                        indicator = {
+                            TabRowDefaults.SecondaryIndicator(
+                                color = Color.Transparent
+                            )
+                        },
+                        divider = {
+                            HorizontalDivider(
+                                color = Color.Transparent
+                            )
+                        }
+
+                    ) {
+                        FavouritesTabs.entries.forEachIndexed { index, tab ->
+                            Tab(
+                                modifier = Modifier
+                                    .sizeIn(maxHeight = 32.dp)
+                                    .padding(
+                                        horizontal = 3.dp,
+                                        vertical = 3.dp
+                                    )
+                                    .clip(RoundedCornerShape(9.dp))
+                                    .background(
+                                        color = if (selected == index) MaterialTheme.colorScheme.background
+                                        else Color(0xFFEEEEEF)
+                                    ),
+                                selected = selected == index,
+                                onClick = {
+                                    navController.navigate(tab.screen.route)
+                                    selected = index
+                                },
+                                text = {
+                                    Text(
+                                        text = tab.label,
+                                        color = Color.Black,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                },
+                                selectedContentColor = Color.Transparent,
+                                unselectedContentColor = Color.Transparent,
+
+                            )
+                        }
+                    }
+                    FavouritesNavGraph(
+                        modifier = Modifier.padding(),
+                        navController = navController,
+                        startDestination = startDestination,
+                        value = currentState.queryCompilations,
+                        onValueChange = {
                             viewModel.processCommand(
-                                FavouritesViewModel.FavouritesCommand.InputQuery(
+                                FavouritesViewModel.FavouritesCommand.InputQuerySearchCompilations(
                                     it
                                 )
                             )
-                        }
-                        Spacer(Modifier.size(16.dp))
-                    }
-                    item {
-                        FilterChips(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 4.dp),
-                            filterTypes = currentState.filterTypes,
-                        ) {
-                            viewModel.processCommand(FavouritesViewModel.FavouritesCommand.ToggleType(it))
-                        }
-                    }
-                    items(currentState.favouriteCards, key = { it.id }) { card ->
-                        TestCard(
-                            card = card,
-                            onDeleteCardClicked = {
-                                viewModel.processCommand(
-                                    FavouritesViewModel.FavouritesCommand.RemoveFromFavourites(
-                                        card.id,
-                                        card.isFavourite
-                                    )
-                                )
-                            }
-                        )
-                    }
-                }
+                        },
+                        compilations = currentState.compilations,
+                        onCompilationClick = {
 
+                        },
+                        query = currentState.queryCards,
+                        onQueryChange = {
+                            viewModel.processCommand(
+                                FavouritesViewModel.FavouritesCommand.InputQuerySearchCards(
+                                    it
+                                )
+                            )
+                        },
+                        filterTypes = currentState.filterTypes,
+                        onTypeClick = {
+                            viewModel.processCommand(
+                                FavouritesViewModel.FavouritesCommand.ToggleType(
+                                    it
+                                )
+                            )
+                        },
+                        favoriteCards = currentState.favouriteCards,
+                        onDeleteCardClicked = {
+                            viewModel.processCommand(
+                                FavouritesViewModel.FavouritesCommand.RemoveFromFavourites(
+                                    it.id
+                                )
+                            )
+                        },
+                    )
+                }
 
             }
         }
@@ -224,7 +297,13 @@ fun TestCard(
                     expanded = expanded,
                     onDismissRequest = {
                         expanded = false
-                    }
+                    },
+                    containerColor = MaterialTheme.colorScheme.background,
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(
+                        width = 0.5.dp,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
                 ) {
                     DropdownMenuItem(
                         text = {
@@ -233,7 +312,10 @@ fun TestCard(
                         onClick = {
                             onDeleteCardClicked.invoke(card)
                             expanded = !expanded
-                        }
+                        },
+                        colors = MenuDefaults.itemColors(
+                            textColor = MaterialTheme.colorScheme.onBackground
+                        )
                     )
                     DropdownMenuItem(
                         text = {
@@ -241,7 +323,10 @@ fun TestCard(
                         },
                         onClick = {
                             expanded = !expanded
-                        }
+                        },
+                        colors = MenuDefaults.itemColors(
+                            textColor = MaterialTheme.colorScheme.onBackground
+                        )
                     )
                 }
             }
@@ -287,9 +372,9 @@ private fun LeftSign(
 fun SearchField(
     modifier: Modifier = Modifier,
     value: String,
+    label: String,
     onValueChange: (String) -> Unit
 ) {
-
     TextField(
         modifier = modifier,
         value = value,
@@ -304,7 +389,7 @@ fun SearchField(
         textStyle = TextStyle(color = MaterialTheme.colorScheme.onBackground),
         label = {
             Text(
-                text = "Search",
+                text = label,
                 color = Color(0XFF838388)
             )
         },
@@ -312,7 +397,7 @@ fun SearchField(
             Icon(
                 painter = painterResource(R.drawable.search_24px),
                 contentDescription = "search text",
-                tint = Color(0XFF838388)
+                tint = Color(0XFF222222)
             )
         }
     )
@@ -323,19 +408,19 @@ fun FilterChips(
     modifier: Modifier = Modifier,
     filterTypes: Map<Type, Boolean>,
     onTypeClick: (Type) -> Unit,
-){
+) {
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        filterTypes.forEach {(type, isSelected) ->
+        filterTypes.forEach { (type, isSelected) ->
             FilterChip(
                 modifier = Modifier,
                 colors = FilterChipDefaults.filterChipColors(
                     containerColor = MaterialTheme.colorScheme.background,
                     labelColor = MaterialTheme.colorScheme.onBackground,
                     selectedLabelColor = MaterialTheme.colorScheme.background,
-                    selectedContainerColor = when(type) {
+                    selectedContainerColor = when (type) {
                         Type.THESIS -> {
                             Color(0XFF708DEE)
                         }
@@ -364,6 +449,196 @@ fun FilterChips(
             )
         }
     }
+}
 
+@Composable
+fun AllCards(
+    modifier: Modifier = Modifier,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    filterTypes: Map<Type, Boolean>,
+    onTypeClick: (Type) -> Unit,
+    favouriteCards: List<Card>,
+    onDeleteCardClicked: (Card) -> Unit
+
+) {
+    LazyColumn(
+        modifier = modifier.padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        item {
+            Spacer(Modifier.size(16.dp))
+            SearchField(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp)
+                    .clip(RoundedCornerShape(10.dp)),
+                value = query,
+                label = "Search"
+            ) {
+                onQueryChange.invoke(it)
+            }
+        }
+        item {
+            FilterChips(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp),
+                filterTypes = filterTypes,
+            ) {
+                onTypeClick.invoke(it)
+            }
+            Spacer(Modifier.size(8.dp))
+        }
+        items(favouriteCards, key = { it.id }) { card ->
+            TestCard(
+                card = card,
+                onDeleteCardClicked = {
+                    onDeleteCardClicked.invoke(it)
+                }
+            )
+        }
+    }
+}
+
+
+@Composable
+fun CompilationsScreen(
+    modifier: Modifier = Modifier,
+    value: String,
+    onValueChange: (String) -> Unit,
+    compilations: List<Compilation>,
+    onCompilationClick: (Compilation) -> Unit
+) {
+    LazyColumn(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+    ) {
+        item {
+            Spacer(Modifier.size(16.dp))
+            SearchField(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp)),
+                value = value,
+                label = "Найти подборку"
+            ) {
+                onValueChange.invoke(it)
+            }
+            Spacer(Modifier.size(8.dp))
+        }
+        items(compilations, key = { it.id }) {
+            CompilationCard(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp)),
+                compilation = it
+            ) {
+                onCompilationClick.invoke(it)
+            }
+        }
+
+    }
 
 }
+
+@Composable
+fun CompilationCard(
+    modifier: Modifier = Modifier,
+    compilation: Compilation,
+    onCompilationClick: () -> Unit
+) {
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 64.dp)
+            .clickable {
+                onCompilationClick.invoke()
+            },
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.background)
+    ) {
+        Text(
+            modifier = Modifier
+                .padding(start = 16.dp, top = 16.dp, bottom = 16.dp),
+            text = compilation.name,
+            fontSize = 17.sp,
+            color = MaterialTheme.colorScheme.onBackground,
+            )
+        HorizontalDivider(
+            Modifier
+                .padding(start = 16.dp, end = 16.dp),
+            thickness = 1.dp
+        )
+    }
+}
+
+@Composable
+fun FavouritesNavGraph(
+    modifier: Modifier,
+    navController: NavHostController,
+    startDestination: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    compilations: List<Compilation>,
+    onCompilationClick: (Compilation) -> Unit,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    filterTypes: Map<Type, Boolean>,
+    onTypeClick: (Type) -> Unit,
+    favoriteCards: List<Card>,
+    onDeleteCardClicked: (Card) -> Unit
+) {
+    NavHost(
+        modifier = modifier,
+        navController = navController,
+        startDestination = startDestination
+    ) {
+        composable(
+            route = startDestination,
+            enterTransition = {
+                slideIntoContainer(
+                    towards = AnimatedContentTransitionScope.SlideDirection.Right,
+                    animationSpec = tween(200),
+                    initialOffset = {it/2}
+                )
+            },
+        ) {
+            CompilationsScreen(
+                value = value,
+                onValueChange = onValueChange,
+                compilations = compilations,
+                onCompilationClick = onCompilationClick
+            )
+        }
+        composable(
+            route = FavouritesScreen.FavouriteCards.route,
+            enterTransition = {
+                slideIntoContainer(
+                    towards = AnimatedContentTransitionScope.SlideDirection.Left,
+                    animationSpec = tween(200),
+                    initialOffset = {
+                        it/2
+                    }
+                )
+            }
+        ) {
+            AllCards(
+                query = query,
+                onQueryChange = onQueryChange,
+                filterTypes = filterTypes,
+                onTypeClick = onTypeClick,
+                favouriteCards = favoriteCards,
+                onDeleteCardClicked = onDeleteCardClicked
+            )
+        }
+    }
+
+}
+
+
+
+
+
+
+
+

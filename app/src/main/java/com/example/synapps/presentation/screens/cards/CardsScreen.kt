@@ -1,6 +1,8 @@
 package com.example.synapps.presentation.screens.cards
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,25 +13,41 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,13 +56,21 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
 import com.example.synapps.R
 import com.example.synapps.domain.entities.Card
+import com.example.synapps.domain.entities.Compilation
 import com.example.synapps.domain.entities.Type
+import com.example.synapps.presentation.navigation.Screen
 import com.example.synapps.presentation.other_icons.CustomIcons
+import com.example.synapps.presentation.screens.favourites.SearchField
 import com.example.synapps.utils.toFirstUppercase
 import com.example.synapps.utils.toReadableCardFormat
 import com.spartapps.swipeablecards.state.SwipeableCardsState
@@ -76,7 +102,6 @@ fun CardsScreen(
         CardsViewModel.ScreenState.Initial -> {
 
         }
-
         is CardsViewModel.ScreenState.Loaded -> {
 
             val state = rememberSwipeableCardsState(
@@ -86,6 +111,8 @@ fun CardsScreen(
 
             val snackbarHostState = remember { SnackbarHostState() }
             val scope = rememberCoroutineScope()
+            val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+            var showBottomSheet by remember { mutableStateOf(false) }
             Scaffold(
                 modifier = Modifier
                     .background(
@@ -101,7 +128,39 @@ fun CardsScreen(
                     )
                 },
                 snackbarHost = {
-                    SnackbarHost(hostState = snackbarHostState)
+                    SnackbarHost(
+                        hostState = snackbarHostState,
+                        snackbar = {
+                            Snackbar(
+                                modifier = Modifier
+                                    .padding(bottom = 112.dp, start = 24.dp, end = 24.dp)
+                                    .border(
+                                        border = BorderStroke(1.dp, color = Color(0xFF9DC0EE)),
+                                        shape = RoundedCornerShape(12.dp)
+                                    ),
+                                shape = RoundedCornerShape(12.dp),
+                                containerColor = MaterialTheme.colorScheme.background,
+                                contentColor = Color(0xFF2F3F53),
+                                dismissAction = {
+                                    Icon(
+                                        modifier = Modifier
+                                            .padding(end = 16.dp)
+                                            .clip(CircleShape)
+                                            .clickable {
+
+                                            },
+                                        painter = painterResource(R.drawable.close),
+                                        contentDescription = "cancel"
+                                    )
+                                },
+                                dismissActionContentColor = Color(0xFF979FA9)
+                            ) {
+                                Text(
+                                    text = "Сохранено в Новый раздел"
+                                )
+                            }
+                        }
+                    )
                 }
 
             ) {
@@ -122,15 +181,22 @@ fun CardsScreen(
                         state = state,
                         customFactors = customFactors,
                         cards = currentState.cards,
-                        onSwipeRight = {card, direction, index ->
+                        onSwipeRight = { card, direction, index ->
                             viewModel.processCommand(
                                 CardsViewModel.CardsScreenCommand.SwipeCard(
-                                    direction, card, index)
+                                    direction, card, index
+                                )
                             )
+                            showBottomSheet = true
                         },
-                        showSnackBar = { scope.launch { snackbarHostState.showSnackbar("Snackbar") } }
+                        showSnackBar = {
+                            scope.launch {
+                                snackbarHostState.showSnackbar("Card saved successfully")
+                            }
+                        }
                     )
                     Spacer(modifier = Modifier.weight(1f))
+                    
                     BottomPanel(
                         currentIndex = currentState.currentCardIndex,
                         listSize = currentState.size,
@@ -138,6 +204,48 @@ fun CardsScreen(
                             currentState.cards[state.currentCardIndex % currentState.size].isFavourite
                         else false,
                     )
+                    if (showBottomSheet) {
+                        ModalBottomSheet(
+                            onDismissRequest = {
+                                showBottomSheet = false
+                            },
+                            sheetState = sheetState
+                        ) {
+
+
+                            val navController = rememberNavController()
+                            NavHost(
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                                navController = navController,
+                                startDestination = Screen.Compilations.route
+                            ) {
+                                composable(Screen.Compilations.route) {
+                                    BottomSheetContent(
+                                        compilations = currentState.compilations,
+                                        onCreateCompilationClick = {
+                                            navController.navigate(Screen.CreateCompilation.route)
+                                        }
+                                    )
+                                }
+                                composable(Screen.CreateCompilation.route) {
+                                    CreateCompilationScreen(
+                                        onSaveClicked = { name ->
+                                            viewModel.processCommand(
+                                                CardsViewModel.CardsScreenCommand.CreateCompilation(
+                                                    name
+                                                )
+                                            )
+                                            navController.popBackStack()
+                                        }
+                                    ) {
+                                        navController.popBackStack()
+                                    }
+                                }
+                            }
+
+
+                        }
+                    }
                 }
             }
         }
@@ -330,8 +438,8 @@ fun Cards(
     customFactors: SwipeableCardsFactors,
     cards: List<Card>,
     onSwipeRight: (Card, SwipeableCardDirection, Int) -> Unit,
-    showSnackBar:  () -> Unit,
-){
+    showSnackBar: () -> Unit,
+) {
     LazySwipeableCards(
         modifier = modifier
             .padding(start = 24.dp, end = 24.dp),
@@ -358,6 +466,217 @@ fun Cards(
                 card = card
             )
 
+        }
+    }
+}
+
+@Composable
+fun BottomSheetContent(
+    modifier: Modifier = Modifier,
+    compilations: List<Compilation>,
+    onCreateCompilationClick: () -> Unit
+) {
+    LazyColumn(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        item {
+            Text(
+                text = "Сохранить",
+                fontSize = 28.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+            Text(
+                text = "Сохраняйте, чтобы прочесть вновь",
+                fontSize = 13.sp,
+                color = Color(0xFF8A8A8E)
+            )
+            Spacer(Modifier.size(16.dp))
+        }
+        item {
+            SearchField(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp)
+                    .clip(RoundedCornerShape(10.dp)),
+                value = "",
+                label = "Найти подборку"
+            ) {
+            }
+
+        }
+        item {
+            Button(
+                modifier = Modifier
+                    .fillMaxWidth(),
+                colors = ButtonDefaults.textButtonColors(
+                    containerColor = Color(0xFFEEEEEF),
+                    contentColor = Color(0xFF007AFF)
+                ),
+                onClick = {
+                    onCreateCompilationClick.invoke()
+                },
+                shape = RoundedCornerShape(40.dp)
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.add),
+                    contentDescription = "create compilation"
+                )
+                Spacer(Modifier.size(8.dp))
+                Text(
+                    text = "Создать подборку",
+                    fontSize = 15.sp
+                )
+            }
+        }
+        itemsIndexed(
+            items = compilations,
+            key = { index, compilation ->
+                index
+            }
+        ) { index, compilation ->
+            if (compilations.isEmpty()){
+                Box(
+                    modifier = Modifier
+                    .fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Здесь пока ничего нет",
+                        color = Color(0xFF007AFF),
+                        fontSize = 17.sp
+                    )
+                }
+            }
+            else{
+                CompilationWithCheckboxItem(
+                    compilation = compilation,
+                    isChecked = true,
+                    onCheckedChange = {}
+                )
+            }
+
+        }
+    }
+}
+
+@Composable
+fun CompilationWithCheckboxItem(
+    modifier: Modifier = Modifier,
+    compilation: Compilation,
+    isChecked: Boolean,
+    onCheckedChange: () -> Unit
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Checkbox(
+                modifier = Modifier,
+                checked = isChecked,
+                onCheckedChange = {
+                    onCheckedChange.invoke()
+                },
+                colors = CheckboxDefaults.colors(
+                    checkedColor = Color(0xFF007AFF),
+                    checkmarkColor = MaterialTheme.colorScheme.background
+                )
+            )
+            Text(
+                text = compilation.name,
+                fontSize = 17.sp,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+        }
+        HorizontalDivider(
+            modifier = Modifier
+                .align(Alignment.End)
+                .width(330.dp),
+            thickness = 1.dp
+        )
+
+    }
+}
+
+@Composable
+fun CreateCompilationScreen(
+    modifier: Modifier = Modifier,
+    onSaveClicked: (String) -> Unit,
+    onBackClicked: () -> Unit
+) {
+    var value by remember { mutableStateOf("") }
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                modifier = Modifier
+                    .clickable {
+                        onBackClicked.invoke()
+                    },
+                painter = painterResource(R.drawable.arrow_back_ios_),
+                tint = Color(0xFF007AFF),
+                contentDescription = "go back"
+            )
+            Text(
+                text = "Назад",
+                color = Color(0xFF007AFF),
+                fontSize = 17.sp
+            )
+            Text(
+                modifier = Modifier
+                    .padding(start = 32.dp),
+                text = "Создать подборку",
+                color = MaterialTheme.colorScheme.onBackground,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
+        Spacer(Modifier.size(24.dp))
+        TextField(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp)),
+            value = value,
+            onValueChange = {
+                value = it
+            },
+            colors = TextFieldDefaults.colors(
+                unfocusedIndicatorColor = Color.Transparent,
+                focusedIndicatorColor = Color.Transparent,
+                focusedContainerColor = Color(0xFFF5F5F5),
+                unfocusedContainerColor = Color(0xFFF5F5F5),
+                cursorColor = Color(0XFF838388),
+            ),
+            textStyle = TextStyle(color = MaterialTheme.colorScheme.onBackground),
+            label = {
+                Text(
+                    text = "Название подборки",
+                    color = Color(0XFF838388),
+                    fontSize = 17.sp
+                )
+            },
+        )
+        Spacer(Modifier.size(16.dp))
+        Button(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            onClick = { onSaveClicked.invoke(value) },
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Color(0xFF007AFF),
+                contentColor = MaterialTheme.colorScheme.background
+            )
+        ) {
+            Text(
+                text = "Создать и сохранить подборку",
+                fontSize = 17.sp
+            )
         }
     }
 }

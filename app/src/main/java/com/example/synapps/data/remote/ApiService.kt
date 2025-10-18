@@ -18,7 +18,7 @@ interface ApiService {
     suspend fun getBooks() : BooksResponse
 
     @Multipart
-    @POST()
+    @POST("uploads")
     suspend fun uploadFile(
         @Part file: MultipartBody.Part,
     )

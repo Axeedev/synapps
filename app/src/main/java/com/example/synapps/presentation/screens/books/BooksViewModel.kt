@@ -16,8 +16,8 @@ import javax.inject.Inject
 @HiltViewModel
 class BooksViewModel @Inject constructor(
     private val loadBooksUseCase: LoadBooksUseCase,
-    private val updateBooksAndCardsUseCase: UpdateBooksAndCardsUseCase,
-    private val uploadPdfFileUseCase: UploadPdfFileUseCase
+    private val uploadPdfFileUseCase: UploadPdfFileUseCase,
+    private val updateBooksAndCardsUseCase: UpdateBooksAndCardsUseCase
 ) : ViewModel() {
 
     private val _state: MutableStateFlow<ScreenState> = MutableStateFlow(ScreenState.Initial)
@@ -29,15 +29,15 @@ class BooksViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             _state.value = ScreenState.Loading
-            updateBooksAndCardsUseCase()
             loadBooksUseCase()
-                .collect {list ->
+                .collect { list ->
                     _state.value = ScreenState.Loaded(list)
                 }
         }
     }
-    fun processCommand(command: BooksCommand){
-        when(command){
+
+    fun processCommand(command: BooksCommand) {
+        when (command) {
             is BooksCommand.UploadPdfFile -> {
                 viewModelScope.launch {
                     uploadPdfFileUseCase(command.uri)
@@ -48,8 +48,8 @@ class BooksViewModel @Inject constructor(
     }
 
 
-    sealed interface BooksCommand{
-        data class UploadPdfFile(val uri: Uri): BooksCommand
+    sealed interface BooksCommand {
+        data class UploadPdfFile(val uri: Uri) : BooksCommand
     }
 
 

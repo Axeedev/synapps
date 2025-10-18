@@ -4,8 +4,12 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.synapps.domain.entities.Card
+import com.example.synapps.domain.entities.Compilation
 import com.example.synapps.domain.usecases.AddToFavouritesUseCase
+import com.example.synapps.domain.usecases.DeleteFromFavouritesUseCase
+import com.example.synapps.domain.usecases.GetAllCompilationsUseCase
 import com.example.synapps.domain.usecases.GetCardsOfBookUseCase
+import com.example.synapps.domain.usecases.InsertCompilationUseCase
 import com.spartapps.swipeablecards.ui.SwipeableCardDirection
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -25,6 +29,9 @@ import kotlinx.coroutines.launch
 class CardsViewModel @AssistedInject constructor(
     private val getCardsOfBookUseCase: GetCardsOfBookUseCase,
     private val addToFavouritesUseCase: AddToFavouritesUseCase,
+    private val getAllCompilationsUseCase: GetAllCompilationsUseCase,
+    private val insertCompilationUseCase: InsertCompilationUseCase,
+    private val deleteFromFavouritesUseCase: DeleteFromFavouritesUseCase,
     @Assisted("bookId") private val bookId: String
 ) : ViewModel() {
 
@@ -37,8 +44,23 @@ class CardsViewModel @AssistedInject constructor(
         getCardsOfBookUseCase(bookId)
             .onEach { list ->
                 Log.d("CardsViewModel", list.joinToString(", "))
-                _state.value = ScreenState.Loaded(list, 0)
+                _state.update { previous ->
+                    if (previous is ScreenState.Loaded) {
+                        previous.copy(cards = list)
+                    } else ScreenState.Loaded(cards = list, listOf(), 0)
+
+                }
             }.launchIn(viewModelScope)
+
+        getAllCompilationsUseCase()
+            .onEach { list ->
+                _state.update { previous ->
+                    if (previous is ScreenState.Loaded) {
+                        previous.copy(compilations = list)
+                    } else ScreenState.Loaded(listOf(), list, 0)
+                }
+            }
+            .launchIn(viewModelScope)
     }
 
     fun processCommand(
@@ -47,17 +69,24 @@ class CardsViewModel @AssistedInject constructor(
         when (cardsScreenCommand) {
             is CardsScreenCommand.SwipeCard -> {
                 _state.update { prev ->
-                    if (prev is ScreenState.Loaded){
+                    if (prev is ScreenState.Loaded) {
                         prev.copy(currentCardIndex = cardsScreenCommand.index + 1)
-                    }else{
+                    } else {
                         prev
                     }
                 }
                 viewModelScope.launch {
                     when (cardsScreenCommand.direction) {
                         SwipeableCardDirection.Left -> {
-
+                            _state.update { prev ->
+                                if (prev is ScreenState.Loaded) {
+                                    prev.copy(currentCardIndex = cardsScreenCommand.index + 1)
+                                } else {
+                                    prev
+                                }
+                            }
                         }
+
                         SwipeableCardDirection.Right -> {
                             addToFavouritesUseCase(
                                 cardId = cardsScreenCommand.card.id,
@@ -66,6 +95,17 @@ class CardsViewModel @AssistedInject constructor(
                     }
                 }
 
+            }
+
+            is CardsScreenCommand.CreateCompilation -> {
+                viewModelScope.launch {
+                    insertCompilationUseCase(
+                        Compilation(
+                            -1,
+                            name = cardsScreenCommand.compilationName
+                        )
+                    )
+                }
             }
         }
     }
@@ -79,6 +119,10 @@ class CardsViewModel @AssistedInject constructor(
             val index: Int
         ) : CardsScreenCommand
 
+        data class CreateCompilation(
+            val compilationName: String
+        ) : CardsScreenCommand
+
 
     }
 
@@ -90,10 +134,12 @@ class CardsViewModel @AssistedInject constructor(
 
         data class Loaded(
             val cards: List<Card>,
+            val compilations: List<Compilation>,
             val currentCardIndex: Int
         ) : ScreenState {
             val size = cards.size
         }
+
     }
 
     @AssistedFactory
