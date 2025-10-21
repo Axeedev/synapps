@@ -10,6 +10,9 @@ sealed class Screen(
     object Cards : Screen("cards/{id}"){
         fun createRoute(id: String) = "cards/$id"
     }
+    object CompilationsWithCards : Screen("compilations_with_cards/{id}"){
+        fun createRoute(id: Int) = "compilations_with_cards/{id}"
+    }
     object Compilations : Screen("compilations")
     object CreateCompilation : Screen("create_compilation")
 }

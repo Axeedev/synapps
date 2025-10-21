@@ -6,5 +6,5 @@ import javax.inject.Inject
 class GetAllCompilationsUseCase @Inject constructor(
     private val repository: BooksRepository
 ) {
-    operator fun invoke() = repository.getAllCompilations()
+     suspend operator fun invoke() = repository.getAllCompilations()
 }

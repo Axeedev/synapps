@@ -25,5 +25,5 @@ import androidx.room.ForeignKey
 )
 data class CardCompilationCrossRef(
     val cardId: String,
-    val compilationId: String
+    val compilationId: Int
 )

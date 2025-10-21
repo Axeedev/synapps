@@ -10,6 +10,7 @@ import androidx.work.workDataOf
 import com.example.synapps.data.background.UploadFileWorker
 import com.example.synapps.data.local.BooksDao
 import com.example.synapps.data.local.dbmodels.BookEntity
+import com.example.synapps.data.local.dbmodels.CardCompilationCrossRef
 import com.example.synapps.data.local.dbmodels.CardEntity
 import com.example.synapps.data.mappers.toBook
 import com.example.synapps.data.mappers.toBookEntity
@@ -73,8 +74,8 @@ class BooksRepositoryImpl @Inject constructor(
 
     }
 
-    override fun getAllCompilations(): Flow<List<Compilation>> {
-        return dao.getAllCompilations().map {list ->
+    override suspend fun getAllCompilations(): Flow<List<Compilation>> {
+        return dao.getCompilationsWithSize().map {list ->
             list.map {
                 it.toCompilation()
             }
@@ -224,6 +225,47 @@ class BooksRepositoryImpl @Inject constructor(
     override suspend fun updateBooksAndCards() {
         loadBookWithCards()
     }
+
+    override fun getCardsOfCompilation(compilationId: Int): Flow<List<Card>> {
+        return dao.getCompilationWithAllCards(compilationId).map { cards  ->
+            Log.d("MainRepo", cards.joinToString(", "))
+            cards.map {
+                it.toCard()
+            }
+        }
+    }
+
+    override suspend fun getCompilationById(compilationId: Int): Compilation {
+        return dao.getCompilationById(compilationId).toCompilation()
+    }
+
+    override suspend fun insertCardToCompilation(cardId: String, compilationId: Int) {
+        dao.insertCardToCompilation(
+            CardCompilationCrossRef(cardId, compilationId)
+        )
+    }
+
+    override fun searchCompilationsWithCards(
+        query: String,
+        compilationId: Int
+    ): Flow<List<Card>> {
+        return dao.searchCompilationWithCards(query, compilationId).map {
+            it.map { it.toCard() }
+        }
+    }
+
+    override fun searchCompilationWithCardsByTopics(
+        query: String,
+        topics: List<String>,
+        compilationId: Int
+    ) : Flow<List<Card>>{
+        return dao.searchCompilationWithCardsByTopics(query, compilationId, topics).map {
+            it.map {
+                it.toCard()
+            }
+        }
+    }
+
     companion object{
         const val PDF_URI_KEY = "pdf_uri"
     }
