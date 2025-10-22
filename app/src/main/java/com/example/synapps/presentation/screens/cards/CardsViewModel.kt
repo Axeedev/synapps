@@ -6,10 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.example.synapps.domain.entities.Card
 import com.example.synapps.domain.entities.Compilation
 import com.example.synapps.domain.usecases.AddToFavouritesUseCase
-import com.example.synapps.domain.usecases.DeleteFromFavouritesUseCase
 import com.example.synapps.domain.usecases.GetAllCompilationsUseCase
 import com.example.synapps.domain.usecases.GetCardsOfBookUseCase
-import com.example.synapps.domain.usecases.GetListOfCompilationUseCase
 import com.example.synapps.domain.usecases.InsertCardToCompilationUseCase
 import com.example.synapps.domain.usecases.InsertCompilationUseCase
 import com.example.synapps.domain.usecases.IsCardExistsInCompilationUseCase
@@ -34,9 +32,7 @@ class CardsViewModel @AssistedInject constructor(
     private val addToFavouritesUseCase: AddToFavouritesUseCase,
     private val getAllCompilationsUseCase: GetAllCompilationsUseCase,
     private val insertCompilationUseCase: InsertCompilationUseCase,
-    private val deleteFromFavouritesUseCase: DeleteFromFavouritesUseCase,
     private val insertCardToCompilationUseCase: InsertCardToCompilationUseCase,
-    private val getListOfCompilationUseCase: GetListOfCompilationUseCase,
     private val isCardExistsInCompilationUseCase: IsCardExistsInCompilationUseCase,
     @Assisted("bookId") private val bookId: String
 ) : ViewModel() {
@@ -69,9 +65,9 @@ class CardsViewModel @AssistedInject constructor(
                                     it.id
                                 )
                             }
-                            previous.copy(compilations = map)
+                            previous.copy(compilations = map, listCompilations = list)
                         } else {
-                            ScreenState.Loaded(listOf(), mapOf(), 1)
+                            ScreenState.Loaded(listOf(), mapOf(), 1, list)
                         }
                     }
                 }.collect()
@@ -83,38 +79,36 @@ class CardsViewModel @AssistedInject constructor(
         cardsScreenCommand: CardsScreenCommand
     ) {
         when (cardsScreenCommand) {
-            is CardsScreenCommand.SwipeCardRight -> {
+            is CardsScreenCommand.SwipeCard -> {
                 viewModelScope.launch {
                     _state.update { prev ->
                         if (prev is ScreenState.Loaded) {
                             if (prev.currentCardIndex == prev.cards.size) {
                                 prev
                             } else {
-                                val map = getListOfCompilationUseCase().associateWith {
+                                val map = prev.listCompilations.associateWith {
                                     isCardExistsInCompilationUseCase(
                                         cardId = prev.cards[prev.currentCardIndex].id,
                                         compilationId = it.id
                                     )
                                 }
-                                prev.copy(currentCardIndex = cardsScreenCommand.index + 1, compilations = map)
+                                prev.copy(currentCardIndex = cardsScreenCommand.swipeDirection.index + 1, compilations = map)
                             }
                         } else {
                             prev
                         }
                     }
+                    when(val direction = cardsScreenCommand.swipeDirection){
+                        is SwipeDirection.SwipeLeft -> {
+                        }
+                        is SwipeDirection.SwipeRight -> {
+                            addToFavouritesUseCase(cardId = direction.card.id)
+                        }
+                    }
+
                 }
             }
 
-            CardsScreenCommand.SwipeCardLeft -> {
-                _state.update {state ->
-                    if (state is ScreenState.Loaded){
-                        if (state.currentCardIndex == state.cards.size){
-                            state.copy()
-                        }
-                        else state.copy(currentCardIndex = state.currentCardIndex + 1)
-                    } else state
-                }
-            }
 
             is CardsScreenCommand.CreateCompilation -> {
                 viewModelScope.launch {
@@ -163,12 +157,9 @@ class CardsViewModel @AssistedInject constructor(
     sealed interface CardsScreenCommand {
 
 
-        data class SwipeCardRight(
-            val card: Card,
-            val index: Int
+        data class SwipeCard(
+            val swipeDirection: SwipeDirection
         ) : CardsScreenCommand
-
-        data object SwipeCardLeft : CardsScreenCommand
 
         data class CreateCompilation(
             val compilationName: String
@@ -191,6 +182,7 @@ class CardsViewModel @AssistedInject constructor(
             val cards: List<Card>,
             val compilations: Map<Compilation, Boolean>,
             val currentCardIndex: Int,
+            val listCompilations: List<Compilation> = listOf(),
         ) : ScreenState {
             val size = cards.size
             val selectedCompilations
@@ -213,6 +205,19 @@ class CardsViewModel @AssistedInject constructor(
         fun create(
             @Assisted("bookId") bookId: String
         ): CardsViewModel
+    }
+
+     sealed class SwipeDirection(open val index: Int){
+
+        data class SwipeRight(
+            val card: Card,
+            override val index: Int
+        ) : SwipeDirection(index)
+
+        data class SwipeLeft(
+            override val index: Int
+        ) : SwipeDirection(index)
+
     }
 
 

@@ -138,7 +138,8 @@ fun FavouritesScreen(
                                 .background(
                                     color = if (selected == index) MaterialTheme.colorScheme.background
                                     else Color(0xFFEEEEEF)
-                                ),
+                                )
+                            ,
                             selected = selected == index,
                             onClick = {
                                 navController.navigate(tab.screen.route)
@@ -154,7 +155,6 @@ fun FavouritesScreen(
                             },
                             selectedContentColor = Color.Transparent,
                             unselectedContentColor = Color.Transparent,
-
                             )
                     }
                 }

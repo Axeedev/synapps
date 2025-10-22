@@ -196,8 +196,8 @@ fun CardsScreen(
                         cards = currentState.cards,
                         onSwipeRight = { card, direction, index ->
                             viewModel.processCommand(
-                                CardsViewModel.CardsScreenCommand.SwipeCardRight(
-                                    card, index
+                                CardsViewModel.CardsScreenCommand.SwipeCard(
+                                    CardsViewModel.SwipeDirection.SwipeRight(card, index)
                                 )
                             )
                         },
@@ -206,8 +206,12 @@ fun CardsScreen(
                                 snackbarHostState.showSnackbar("Card saved successfully")
                             }
                         },
-                        onSwipeLeft = {
-                            viewModel.processCommand(CardsViewModel.CardsScreenCommand.SwipeCardLeft)
+                        onSwipeLeft = {index ->
+                            viewModel.processCommand(
+                                CardsViewModel.CardsScreenCommand.SwipeCard(
+                                    CardsViewModel.SwipeDirection.SwipeLeft(index)
+                                )
+                            )
                         }
                     )
                     Spacer(modifier = Modifier.weight(1f))
@@ -489,7 +493,7 @@ fun Cards(
     customFactors: SwipeableCardsFactors,
     cards: List<Card>,
     onSwipeRight: (Card, SwipeableCardDirection, Int) -> Unit,
-    onSwipeLeft: () -> Unit,
+    onSwipeLeft: (Int) -> Unit,
     showSnackBar: () -> Unit,
 ) {
     LazySwipeableCards(
@@ -505,7 +509,7 @@ fun Cards(
                 }
 
                 SwipeableCardDirection.Left -> {
-                    onSwipeLeft.invoke()
+                    onSwipeLeft.invoke(state.currentCardIndex)
                 }
             }
         }
