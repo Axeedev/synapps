@@ -195,8 +195,8 @@ fun CardsScreen(
                         cards = currentState.cards,
                         onSwipeRight = { card, direction, index ->
                             viewModel.processCommand(
-                                CardsViewModel.CardsScreenCommand.SwipeCard(
-                                    direction, card, index
+                                CardsViewModel.CardsScreenCommand.SwipeCardRight(
+                                    card, index
                                 )
                             )
                         },
@@ -204,6 +204,9 @@ fun CardsScreen(
                             scope.launch {
                                 snackbarHostState.showSnackbar("Card saved successfully")
                             }
+                        },
+                        onSwipeLeft = {
+                            viewModel.processCommand(CardsViewModel.CardsScreenCommand.SwipeCardLeft)
                         }
                     )
                     Spacer(modifier = Modifier.weight(1f))
@@ -295,7 +298,6 @@ fun CardsScreen(
                 }
             }
         }
-
         CardsViewModel.ScreenState.Loading -> {
             Box(
                 modifier = Modifier
@@ -491,6 +493,7 @@ fun Cards(
     customFactors: SwipeableCardsFactors,
     cards: List<Card>,
     onSwipeRight: (Card, SwipeableCardDirection, Int) -> Unit,
+    onSwipeLeft: () -> Unit,
     showSnackBar: () -> Unit,
 ) {
     LazySwipeableCards(
@@ -506,7 +509,7 @@ fun Cards(
                 }
 
                 SwipeableCardDirection.Left -> {
-
+                    onSwipeLeft.invoke()
                 }
             }
         }
@@ -727,12 +730,7 @@ fun CreateCompilationScreen(
                 fontSize = 17.sp,
                 fontWeight = FontWeight.SemiBold
             )
-
-
         }
-
-
-
         Spacer(Modifier.size(24.dp))
         TextField(
             modifier = Modifier

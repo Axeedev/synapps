@@ -78,34 +78,44 @@ class CardsViewModel @AssistedInject constructor(
         cardsScreenCommand: CardsScreenCommand
     ) {
         when (cardsScreenCommand) {
-            is CardsScreenCommand.SwipeCard -> {
+            is CardsScreenCommand.SwipeCardRight -> {
                 _state.update { prev ->
                     if (prev is ScreenState.Loaded) {
-                        prev.copy(currentCardIndex = cardsScreenCommand.index + 1)
+                        if (prev.currentCardIndex == prev.cards.size){
+                            prev.copy()
+                        }
+                        else{
+                            prev.copy(currentCardIndex = cardsScreenCommand.index + 1)
+                        }
                     } else {
                         prev
                     }
                 }
                 viewModelScope.launch {
-                    when (cardsScreenCommand.direction) {
-                        SwipeableCardDirection.Left -> {
-                            _state.update { prev ->
-                                if (prev is ScreenState.Loaded) {
-                                    prev.copy(currentCardIndex = cardsScreenCommand.index + 1)
-                                } else {
-                                    prev
-                                }
-                            }
-                        }
-
-                        SwipeableCardDirection.Right -> {
-                            addToFavouritesUseCase(
-                                cardId = cardsScreenCommand.card.id,
-                            )
+                    _state.update { prev ->
+                        if (prev is ScreenState.Loaded) {
+                            prev.copy(currentCardIndex = cardsScreenCommand.index + 1)
+                        } else {
+                            prev
                         }
                     }
+
+                    addToFavouritesUseCase(
+                        cardId = cardsScreenCommand.card.id,
+                    )
                 }
 
+            }
+
+            CardsScreenCommand.SwipeCardLeft -> {
+                _state.update {state ->
+                    if (state is ScreenState.Loaded){
+                        if (state.currentCardIndex == state.cards.size){
+                            state.copy()
+                        }
+                        else state.copy(currentCardIndex = state.currentCardIndex + 1)
+                    } else state
+                }
             }
 
             is CardsScreenCommand.CreateCompilation -> {
@@ -122,12 +132,12 @@ class CardsViewModel @AssistedInject constructor(
 
             is CardsScreenCommand.ToggleCompilation -> {
                 _state.update { previousState ->
-                    if (previousState is ScreenState.Loaded){
+                    if (previousState is ScreenState.Loaded) {
                         val oldMap = previousState.compilations.toMutableMap()
                         val oldValue = oldMap[cardsScreenCommand.compilation] ?: false
                         oldMap[cardsScreenCommand.compilation] = !oldValue
                         previousState.copy(compilations = oldMap)
-                    }else previousState
+                    } else previousState
 
                 }
             }
@@ -135,7 +145,7 @@ class CardsViewModel @AssistedInject constructor(
             is CardsScreenCommand.ClickSaveButton -> {
                 val currentState = _state.value
                 viewModelScope.launch {
-                    if (currentState is ScreenState.Loaded){
+                    if (currentState is ScreenState.Loaded) {
                         currentState.selectedCompilations.forEach {
                             launch {
                                 insertCardToCompilationUseCase(
@@ -148,17 +158,19 @@ class CardsViewModel @AssistedInject constructor(
                 }
 
             }
+
         }
     }
 
     sealed interface CardsScreenCommand {
 
 
-        data class SwipeCard(
-            val direction: SwipeableCardDirection,
+        data class SwipeCardRight(
             val card: Card,
             val index: Int
         ) : CardsScreenCommand
+
+        data object SwipeCardLeft : CardsScreenCommand
 
         data class CreateCompilation(
             val compilationName: String

@@ -4,7 +4,6 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy.Companion.IGNORE
 import androidx.room.Query
-import androidx.room.Transaction
 import com.example.synapps.data.local.dbmodels.BookEntity
 import com.example.synapps.data.local.dbmodels.CardCompilationCrossRef
 import com.example.synapps.data.local.dbmodels.CardEntity
