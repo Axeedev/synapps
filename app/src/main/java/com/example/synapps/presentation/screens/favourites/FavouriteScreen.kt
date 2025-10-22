@@ -79,9 +79,13 @@ import com.example.synapps.utils.toReadableCardFormat
 fun FavouritesScreen(
     modifier: Modifier = Modifier,
     paddingValues: PaddingValues,
-    viewModel: FavouritesViewModel = hiltViewModel()
+    viewModel: FavouritesViewModel = hiltViewModel(
+        creationCallback = { factory: FavouritesViewModel.CardsFactory ->
+            factory.create(OpenReason.OpenFavourites)
+        }
+    ),
+    onCompilationClick: (Int) -> Unit
 ) {
-
     val state by viewModel.state.collectAsState()
     val currentState = state
     when (currentState) {
@@ -134,7 +138,8 @@ fun FavouritesScreen(
                                 .background(
                                     color = if (selected == index) MaterialTheme.colorScheme.background
                                     else Color(0xFFEEEEEF)
-                                ),
+                                )
+                            ,
                             selected = selected == index,
                             onClick = {
                                 navController.navigate(tab.screen.route)
@@ -150,7 +155,6 @@ fun FavouritesScreen(
                             },
                             selectedContentColor = Color.Transparent,
                             unselectedContentColor = Color.Transparent,
-
                             )
                     }
                 }
@@ -168,7 +172,7 @@ fun FavouritesScreen(
                     },
                     compilations = currentState.compilations,
                     onCompilationClick = {
-
+                        onCompilationClick.invoke(it)
                     },
                     query = currentState.queryCards,
                     onQueryChange = {
@@ -187,7 +191,7 @@ fun FavouritesScreen(
                         )
                     },
                     paddingValues = paddingValues,
-                    favoriteCards = currentState.favouriteCards,
+                    favoriteCards = currentState.cards,
                     onDeleteCardClicked = {
                         viewModel.processCommand(
                             FavouritesViewModel.FavouritesCommand.RemoveFromFavourites(
@@ -480,13 +484,20 @@ fun AllCards(
             }
             Spacer(Modifier.size(8.dp))
         }
-        items(favouriteCards, key = { it.id }) { card ->
+        items(favouriteCards,
+            key = {
+                it.id
+            }
+        ) { card ->
             TestCard(
                 card = card,
                 onDeleteCardClicked = {
                     onDeleteCardClicked.invoke(it)
                 }
             )
+        }
+        item {
+            Spacer(Modifier.size(40.dp))
         }
     }
 }
@@ -499,7 +510,7 @@ fun CompilationsScreen(
     onValueChange: (String) -> Unit,
     compilations: List<Compilation>,
     paddingValues: PaddingValues,
-    onCompilationClick: (Compilation) -> Unit
+    onCompilationClick: (Int) -> Unit
 ) {
     LazyColumn(
         modifier = modifier
@@ -507,7 +518,9 @@ fun CompilationsScreen(
             .padding(start = 16.dp, end = 16.dp),
     ) {
         item {
-            Spacer(Modifier.size(16.dp))
+            Spacer(
+                Modifier.size(16.dp)
+            )
             SearchField(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -525,7 +538,7 @@ fun CompilationsScreen(
                     .clip(RoundedCornerShape(12.dp)),
                 compilation = it
             ) {
-                onCompilationClick.invoke(it)
+                onCompilationClick.invoke(it.id)
             }
         }
 
@@ -548,13 +561,24 @@ fun CompilationCard(
             },
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.background)
     ) {
-        Text(
+        Row(
             modifier = Modifier
                 .padding(start = 16.dp, top = 16.dp, bottom = 16.dp),
-            text = compilation.name,
-            fontSize = 17.sp,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                modifier = Modifier.weight(1f),
+                text = compilation.name,
+                fontSize = 17.sp,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+            Text(
+                modifier = Modifier.weight(0.2f),
+                text = "${compilation.compilationSize}",
+                color = Color(0xFF8A8A8E)
+            )
+        }
+
         HorizontalDivider(
             Modifier
                 .padding(start = 16.dp, end = 16.dp),
@@ -571,7 +595,7 @@ fun FavouritesNavGraph(
     value: String,
     onValueChange: (String) -> Unit,
     compilations: List<Compilation>,
-    onCompilationClick: (Compilation) -> Unit,
+    onCompilationClick: (Int) -> Unit,
     paddingValues: PaddingValues,
     query: String,
     onQueryChange: (String) -> Unit,

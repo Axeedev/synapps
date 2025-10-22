@@ -28,6 +28,7 @@ class BooksViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
+            updateBooksAndCardsUseCase()
             _state.value = ScreenState.Loading
             loadBooksUseCase()
                 .collect { list ->

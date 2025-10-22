@@ -14,14 +14,23 @@ interface BooksRepository {
     fun getCardsByTopics(topics: List<String>) : Flow<List<Card>>
     fun searchCardsByQuery(query: String) : Flow<List<Card>>
     fun getCardsByQueryAndTopics(query: String, topics: List<String>): Flow<List<Card>>
-    fun getAllCompilations(): Flow<List<Compilation>>
+    suspend fun getAllCompilations(): Flow<List<Compilation>>
     fun searchCompilations(query: String): Flow<List<Compilation>>
+    fun getCardsOfCompilation(compilationId: Int): Flow<List<Card>>
+    fun searchCompilationsWithCards(query: String, compilationId: Int) : Flow<List<Card>>
+    fun searchCompilationWithCardsByTopics(
+        query: String, topics: List<String>, compilationId: Int
+    ) : Flow<List<Card>>
 
 
+    suspend fun getListOfCompilations() : List<Compilation>
+    suspend fun isCardExistsInCompilation(cardId: String, compilationId: Int): Boolean
+    suspend fun getCompilationById(compilationId: Int) : Compilation
     suspend fun addToFavourites(cardId: String)
     suspend fun deleteFromFavourites(cardId: String)
     suspend fun updateBooksAndCards()
     suspend fun uploadPdfFile(uri: Uri)
     suspend fun insertCompilation(compilation: Compilation)
+    suspend fun insertCardToCompilation(cardId: String, compilationId: Int)
 
 }

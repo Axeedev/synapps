@@ -1,5 +1,6 @@
 package com.example.synapps.presentation.screens.favourites
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.synapps.domain.entities.Card
@@ -9,7 +10,14 @@ import com.example.synapps.domain.usecases.DeleteFromFavouritesUseCase
 import com.example.synapps.domain.usecases.GetAllCompilationsUseCase
 import com.example.synapps.domain.usecases.GetCardsByQueryAndTopicsUseCase
 import com.example.synapps.domain.usecases.GetCardsByTopicsUseCase
+import com.example.synapps.domain.usecases.GetCardsOfCompilationUseCase
+import com.example.synapps.domain.usecases.GetCompilationByIdUseCase
 import com.example.synapps.domain.usecases.SearchCompilationUseCase
+import com.example.synapps.domain.usecases.SearchCompilationsWithCardByTopicsUseCase
+import com.example.synapps.domain.usecases.SearchCompilationsWithCardsUseCase
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -24,17 +32,21 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
-@HiltViewModel
-class FavouritesViewModel @Inject constructor(
+@HiltViewModel(assistedFactory = FavouritesViewModel.CardsFactory::class)
+class FavouritesViewModel @AssistedInject constructor(
     private val deleteFromFavouritesUseCase: DeleteFromFavouritesUseCase,
     private val getCardsByTopicsUseCase: GetCardsByTopicsUseCase,
     private val getCardsByQueryAndTopicsUseCase: GetCardsByQueryAndTopicsUseCase,
     private val getAllCompilationsUseCase: GetAllCompilationsUseCase,
-    private val searchCompilationUseCase: SearchCompilationUseCase
+    private val searchCompilationUseCase: SearchCompilationUseCase,
+    private val getCardsOfCompilationUseCase: GetCardsOfCompilationUseCase,
+    private val searchCompilationsWithCardsUseCase: SearchCompilationsWithCardsUseCase,
+    private val searchCompilationsWithCardByTopicsUseCase: SearchCompilationsWithCardByTopicsUseCase,
+    private val getCompilationByIdUseCase: GetCompilationByIdUseCase,
+    @Assisted("openReason") private val openReason: OpenReason
 ) : ViewModel() {
 
     private val _state: MutableStateFlow<FavouritesScreenState> = MutableStateFlow(
@@ -46,13 +58,25 @@ class FavouritesViewModel @Inject constructor(
     private val _queryCards = MutableStateFlow("")
     private val _queryCompilations = MutableStateFlow("")
 
+
     init {
+        if (openReason is OpenReason.OpenCardsOfCompilation){
+            viewModelScope.launch {
+                val compilation = getCompilationByIdUseCase(openReason.id)
+                _state.update {previous ->
+                    if (previous is FavouritesScreenState.Loaded){
+                        previous.copy(title=compilation.name)
+                    }else FavouritesScreenState.Loaded(title = compilation.name)
+                }
+            }
+        }
         subscribeQueryAndTypes()
         subscribeSelectedTypes()
         subscribeCompilations()
 
 
     }
+
 
     fun processCommand(command: FavouritesCommand) {
         when (command) {
@@ -78,16 +102,13 @@ class FavouritesViewModel @Inject constructor(
 
                 }
             }
-
             is FavouritesCommand.InputQuerySearchCompilations -> {
                 _queryCompilations.value = command.query
             }
-
         }
     }
 
     private fun subscribeSelectedTypes() {
-
         _state.filterIsInstance<FavouritesScreenState.Loaded>().map {
             it.selectedTypes
         }.distinctUntilChanged().map { list ->
@@ -95,14 +116,28 @@ class FavouritesViewModel @Inject constructor(
                 it.type
             }
         }.flatMapLatest {
-            getCardsByTopicsUseCase(it).onEach { list ->
-                _state.update { previous ->
-                    if (previous is FavouritesScreenState.Loaded) {
-                        previous.copy(favouriteCards = list)
-                    } else FavouritesScreenState.Loaded(favouriteCards = list, compilations = listOf())
+            when (openReason) {
+                is OpenReason.OpenCardsOfCompilation -> {
+                    Log.d("MainView", "${openReason.id}")
+                    getCardsOfCompilationUseCase(openReason.id)
+                }
+
+                OpenReason.OpenFavourites -> {
+                    getCardsByTopicsUseCase(it)
                 }
             }
-        }.launchIn(viewModelScope)
+        }.onEach { list ->
+            Log.d("Main", list.joinToString(", "))
+            _state.update { previous ->
+                if (previous is FavouritesScreenState.Loaded) {
+                    previous.copy(cards = list)
+                } else FavouritesScreenState.Loaded(
+                    cards = list,
+                    compilations = listOf()
+                )
+            }
+        }
+            .launchIn(viewModelScope)
     }
 
     private fun subscribeQueryAndTypes() {
@@ -114,7 +149,6 @@ class FavouritesViewModel @Inject constructor(
                     } else prev
                 }
             }.flatMapLatest { query ->
-
                 _state.filterIsInstance<FavouritesScreenState.Loaded>().map {
                     it.selectedTypes
                 }.map { list ->
@@ -122,19 +156,31 @@ class FavouritesViewModel @Inject constructor(
                         it.type
                     }
                 }.flatMapLatest {
+                    when (openReason) {
+                        is OpenReason.OpenCardsOfCompilation -> {
+                            getCardsOfCompilationUseCase(openReason.id)
+                        }
 
-                    getCardsByQueryAndTopicsUseCase(query, it)
-                }
-                    .onEach { list ->
-                        _state.update { prev ->
-                            if (prev is FavouritesScreenState.Loaded) {
-                                prev.copy(favouriteCards = list)
-                            } else FavouritesScreenState.Loaded(favouriteCards = list, compilations = listOf())
+                        OpenReason.OpenFavourites -> {
+                            getCardsByQueryAndTopicsUseCase(query, it)
                         }
                     }
+
+                }.onEach { list ->
+                    Log.d("Main", list.joinToString(", "))
+                    _state.update { prev ->
+                        if (prev is FavouritesScreenState.Loaded) {
+                            prev.copy(cards = list)
+                        } else FavouritesScreenState.Loaded(
+                            cards = list,
+                            compilations = listOf()
+                        )
+                    }
+                }
             }.launchIn(viewModelScope)
     }
-    private fun subscribeCompilations(){
+
+    private fun subscribeCompilations() {
         _queryCompilations.onEach { query ->
             _state.update { prev ->
                 if (prev is FavouritesScreenState.Loaded) {
@@ -143,18 +189,18 @@ class FavouritesViewModel @Inject constructor(
             }
         }
             .debounce(300)
-            .flatMapLatest{query ->
-                if (query.isEmpty()){
+            .flatMapLatest { query ->
+                if (query.isEmpty()) {
                     getAllCompilationsUseCase()
-                }else{
+                } else {
                     searchCompilationUseCase(query)
                 }
             }
-            .onEach {compilations ->
+            .onEach { compilations ->
                 _state.update { previous ->
-                    if (previous is FavouritesScreenState.Loaded){
+                    if (previous is FavouritesScreenState.Loaded) {
                         previous.copy(compilations = compilations)
-                    }else{
+                    } else {
                         FavouritesScreenState.Loaded(compilations = compilations)
                     }
                 }
@@ -170,7 +216,8 @@ class FavouritesViewModel @Inject constructor(
         data object Loading : FavouritesScreenState
 
         data class Loaded(
-            val favouriteCards: List<Card> = listOf(),
+            val title: String = "",
+            val cards: List<Card> = listOf(),
             val queryCards: String = "",
             val queryCompilations: String = "",
             val filterTypes: Map<Type, Boolean> = mapOf(
@@ -201,6 +248,25 @@ class FavouritesViewModel @Inject constructor(
 
         data class ToggleType(val type: Type) : FavouritesCommand
 
+
     }
+
+
+    @AssistedFactory
+    interface CardsFactory {
+
+        fun create(
+            @Assisted("openReason") openReason: OpenReason,
+        ): FavouritesViewModel
+
+    }
+
+}
+
+sealed interface OpenReason {
+
+    data object OpenFavourites : OpenReason
+
+    data class OpenCardsOfCompilation(val id: Int) : OpenReason
 
 }

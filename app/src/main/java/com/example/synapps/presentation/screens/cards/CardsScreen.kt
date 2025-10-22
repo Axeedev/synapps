@@ -1,9 +1,11 @@
 package com.example.synapps.presentation.screens.cards
 
-import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -195,15 +197,21 @@ fun CardsScreen(
                         onSwipeRight = { card, direction, index ->
                             viewModel.processCommand(
                                 CardsViewModel.CardsScreenCommand.SwipeCard(
-                                    direction, card, index
+                                    CardsViewModel.SwipeDirection.SwipeRight(card, index)
                                 )
                             )
-                            showBottomSheet = true
                         },
                         showSnackBar = {
                             scope.launch {
                                 snackbarHostState.showSnackbar("Card saved successfully")
                             }
+                        },
+                        onSwipeLeft = {index ->
+                            viewModel.processCommand(
+                                CardsViewModel.CardsScreenCommand.SwipeCard(
+                                    CardsViewModel.SwipeDirection.SwipeLeft(index)
+                                )
+                            )
                         }
                     )
                     Spacer(modifier = Modifier.weight(1f))
@@ -214,6 +222,9 @@ fun CardsScreen(
                         alreadySaved = if (state.currentCardIndex < currentState.size)
                             currentState.cards[state.currentCardIndex % currentState.size].isFavourite
                         else false,
+                        onSaveCardClick = {
+                            showBottomSheet = true
+                        }
                     )
                     if (showBottomSheet) {
                         ModalBottomSheet(
@@ -232,15 +243,7 @@ fun CardsScreen(
                             ) {
                                 composable(
                                     Screen.Compilations.route,
-                                    popEnterTransition = {
-                                        slideIntoContainer(
-                                            towards = AnimatedContentTransitionScope.SlideDirection.Right,
-                                            animationSpec = tween(100, delayMillis = 50),
-                                            initialOffset = {
-                                                it / 2
-                                            }
-                                        )
-                                    },
+
                                     sizeTransform = {
                                         SizeTransform(clip = false)
                                     },
@@ -259,8 +262,13 @@ fun CardsScreen(
                                         },
                                         isButtonEnabled = currentState.isButtonEnabled,
                                         onSaveButtonClick = {
+                                            viewModel.processCommand(
+                                                CardsViewModel.CardsScreenCommand.ClickSaveButton(
+                                                    cardId = currentState.cards[currentState.currentCardIndex-1].id
+                                                )
+                                            )
                                             scope.launch { sheetState.hide() }.invokeOnCompletion {
-                                                if (!sheetState.isVisible){
+                                                if (!sheetState.isVisible) {
                                                     showBottomSheet = false
                                                 }
                                             }
@@ -272,16 +280,8 @@ fun CardsScreen(
                                     sizeTransform = {
                                         SizeTransform(clip = false)
                                     },
-                                    enterTransition = {
-                                        slideIntoContainer(
-                                            towards = AnimatedContentTransitionScope.SlideDirection.Left,
-                                            animationSpec = tween(100, delayMillis = 50),
-                                            initialOffset = {
-                                                it / 2
-                                            }
-                                        )
-                                    }
-                                ) {
+
+                                    ) {
                                     CreateCompilationScreen(
                                         onSaveClicked = { name ->
                                             viewModel.processCommand(
@@ -303,7 +303,6 @@ fun CardsScreen(
                 }
             }
         }
-
         CardsViewModel.ScreenState.Loading -> {
             Box(
                 modifier = Modifier
@@ -336,7 +335,7 @@ fun TestCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp)
+                .padding(24.dp)
         ) {
             Card(
                 shape = RoundedCornerShape(40.dp),
@@ -370,6 +369,7 @@ fun TestCard(
                     fontSize = 20.sp
                 )
             }
+
             Spacer(modifier = Modifier.size(16.dp))
             Text(
                 text = "© ${card.author}",
@@ -394,7 +394,8 @@ fun BottomPanel(
     modifier: Modifier = Modifier,
     currentIndex: Int,
     listSize: Int,
-    alreadySaved: Boolean
+    alreadySaved: Boolean,
+    onSaveCardClick: () -> Unit
 ) {
     Row(
         modifier = modifier
@@ -429,7 +430,7 @@ fun BottomPanel(
                 ),
                 modifier = Modifier
                     .clip(RoundedCornerShape(16.dp))
-                    .clickable {}) {
+                    .clickable { onSaveCardClick.invoke() }) {
                 Icon(
                     modifier = Modifier
                         .padding(all = 16.dp),
@@ -441,7 +442,7 @@ fun BottomPanel(
             ElevatedCard(
                 modifier = Modifier
                     .clip(RoundedCornerShape(16.dp))
-                    .clickable {}) {
+                    .clickable { onSaveCardClick.invoke() }) {
                 Icon(
                     modifier = Modifier
                         .padding(all = 16.dp),
@@ -492,11 +493,12 @@ fun Cards(
     customFactors: SwipeableCardsFactors,
     cards: List<Card>,
     onSwipeRight: (Card, SwipeableCardDirection, Int) -> Unit,
+    onSwipeLeft: (Int) -> Unit,
     showSnackBar: () -> Unit,
 ) {
     LazySwipeableCards(
         modifier = modifier
-            .padding(start = 24.dp, end = 24.dp),
+            .padding(start = 16.dp, end = 16.dp),
         state = state,
         factors = customFactors,
         onSwipe = { card, direction ->
@@ -507,7 +509,7 @@ fun Cards(
                 }
 
                 SwipeableCardDirection.Left -> {
-
+                    onSwipeLeft.invoke(state.currentCardIndex)
                 }
             }
         }
@@ -515,10 +517,47 @@ fun Cards(
 
 
         items(cards) { card, index, offset ->
+            val relativeIndex = index - state.currentCardIndex
+            val isFront = relativeIndex == 0
+            val isNext = relativeIndex == 1
 
-            TestCard(
-                card = card
+            val baseScale = 0.76f
+            val baseOffsetY = (-relativeIndex * 56).dp
+
+            val targetScale = when {
+                isFront -> 1f
+                isNext -> 0.9f
+                else -> baseScale
+            }
+
+            val targetOffsetY = when {
+                isFront -> 0.dp
+                isNext -> (-relativeIndex * 45).dp
+                else -> baseOffsetY
+            }
+
+            val animatedScale by animateFloatAsState(
+                targetValue = targetScale,
+                animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing),
+                label = "scaleAnim"
             )
+
+            val animatedOffsetY by animateDpAsState(
+                targetValue = targetOffsetY,
+                animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing),
+                label = "offsetAnim"
+            )
+
+            Box(
+                modifier = Modifier
+                    .graphicsLayer(
+                        scaleX = animatedScale,
+                        scaleY = animatedScale,
+                        translationY = animatedOffsetY.value
+                    )
+            ) {
+                TestCard(card = card)
+            }
 
         }
     }
@@ -533,7 +572,7 @@ fun BottomSheetContent(
     isButtonEnabled: Boolean,
     onSaveButtonClick: () -> Unit
 ) {
-    Box{
+    Box {
         LazyColumn(
             modifier = modifier,
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -601,8 +640,11 @@ fun BottomSheetContent(
                 }
             }
         }
-        if (isButtonEnabled){
-            AnimateSaveButton(modifier = Modifier.align(Alignment.BottomCenter), onSaveButtonClick = onSaveButtonClick)
+        if (isButtonEnabled) {
+            AnimateSaveButton(
+                modifier = Modifier.align(Alignment.BottomCenter),
+                onSaveButtonClick = onSaveButtonClick
+            )
         }
 
     }
@@ -648,6 +690,7 @@ fun CompilationWithCheckboxItem(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CreateCompilationScreen(
     modifier: Modifier = Modifier,
@@ -659,13 +702,12 @@ fun CreateCompilationScreen(
         modifier = modifier
             .fillMaxWidth()
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+
+
+        Box(modifier = Modifier.fillMaxWidth()) {
             Icon(
                 modifier = Modifier
+                    .align(Alignment.TopStart)
                     .clickable {
                         onBackClicked.invoke()
                     },
@@ -674,13 +716,15 @@ fun CreateCompilationScreen(
                 contentDescription = "go back"
             )
             Text(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(start = 24.dp),
                 text = "Назад",
                 color = Color(0xFF007AFF),
                 fontSize = 17.sp
             )
             Text(
-                modifier = Modifier
-                    .padding(start = 32.dp),
+                modifier = Modifier.align(Alignment.TopCenter),
                 text = "Создать подборку",
                 color = MaterialTheme.colorScheme.onBackground,
                 fontSize = 17.sp,
@@ -734,7 +778,7 @@ fun CreateCompilationScreen(
 @Composable
 fun SaveButton(
     onSaveButtonClick: () -> Unit
-){
+) {
     Button(
         modifier = Modifier
             .fillMaxWidth()
@@ -756,7 +800,7 @@ fun SaveButton(
 fun AnimateSaveButton(
     modifier: Modifier,
     onSaveButtonClick: () -> Unit
-){
+) {
     val state = remember {
         MutableTransitionState(false).apply {
             targetState = true
@@ -767,9 +811,9 @@ fun AnimateSaveButton(
         visibleState = state,
         enter = fadeIn(animationSpec = tween(500)) + slideIn(
             animationSpec = tween(500),
-            initialOffset = { IntOffset(0,it.height) }
+            initialOffset = { IntOffset(0, it.height) }
         ),
-        exit = fadeOut(animationSpec = tween(500) ) + slideOut(
+        exit = fadeOut(animationSpec = tween(500)) + slideOut(
             animationSpec = tween(500),
             targetOffset = {
                 IntOffset(0, it.height)

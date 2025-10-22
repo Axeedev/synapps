@@ -1,9 +1,11 @@
 package com.example.synapps.data.mappers
 
 import com.example.synapps.data.local.dbmodels.BookEntity
+import com.example.synapps.data.local.dbmodels.CardCompilationCrossRef
 import com.example.synapps.data.local.dbmodels.CardEntity
 import com.example.synapps.data.local.dbmodels.CardWithBookEntity
 import com.example.synapps.data.local.dbmodels.CompilationEntity
+import com.example.synapps.data.local.dbmodels.CompilationWithSize
 import com.example.synapps.data.remote.dtos.AuthorDto
 import com.example.synapps.data.remote.dtos.BookDto
 import com.example.synapps.data.remote.dtos.CardDto
@@ -80,4 +82,21 @@ fun CardDto.toEntity(bookId: String) = CardEntity(
 
 fun Compilation.toCompilationEntity() = CompilationEntity(0, name)
 
-fun CompilationEntity.toCompilation() = Compilation(id, name)
+fun CompilationEntity.toCompilation() = Compilation(id, name,0)
+
+fun CardEntity.toCard() = Card(
+    id = id,
+    type = Type.valueOf(type.uppercase()),
+    context = content,
+    bookTitle = "",
+    author = "",
+    references = Reference(listOf(), listOf()) ,
+    isFavourite = isFavourite
+)
+fun CompilationEntity.toCompilationWithSize(size: Int) = CompilationWithSize(
+    id,
+    name,
+    size
+)
+
+fun CompilationWithSize.toCompilation() = Compilation(id,name,size)
