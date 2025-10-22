@@ -84,6 +84,7 @@ import com.example.synapps.presentation.navigation.Screen
 import com.example.synapps.presentation.other_icons.CustomIcons
 import com.example.synapps.presentation.screens.favourites.SearchField
 import com.example.synapps.utils.toFirstUppercase
+import com.example.synapps.utils.toReadableCardFormat
 import com.spartapps.swipeablecards.state.SwipeableCardsState
 import com.spartapps.swipeablecards.state.rememberSwipeableCardsState
 import com.spartapps.swipeablecards.ui.SwipeableCardDirection
@@ -259,7 +260,7 @@ fun CardsScreen(
                                         onSaveButtonClick = {
                                             viewModel.processCommand(
                                                 CardsViewModel.CardsScreenCommand.ClickSaveButton(
-                                                    cardId = currentState.cards[currentState.currentCardIndex].id
+                                                    cardId = currentState.cards[currentState.currentCardIndex-1].id
                                                 )
                                             )
                                             scope.launch { sheetState.hide() }.invokeOnCompletion {
@@ -358,18 +359,13 @@ fun TestCard(
                 )
             }
             Spacer(modifier = Modifier.size(16.dp))
-//            card.context.toReadableCardFormat(33).forEach {
-//                Text(
-//                    text = it,
-//                    fontSize = 20.sp
-//                )
-//            }
-            repeat(8) {
+            card.context.toReadableCardFormat(33).forEach {
                 Text(
-                    "Some long very long text",
+                    text = it,
                     fontSize = 20.sp
                 )
             }
+
             Spacer(modifier = Modifier.size(16.dp))
             Text(
                 text = "© ${card.author}",

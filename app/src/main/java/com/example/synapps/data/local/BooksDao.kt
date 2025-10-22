@@ -139,6 +139,18 @@ interface BooksDao {
     @Query("SELECT COUNT(cardId) FROM card_collection_cross_ref where compilationId = :id")
     suspend fun getCompilationSize(id: Int) : Int
 
+    @Query("SELECT * FROM compilations")
+    suspend fun getListOfCompilations() : List<CompilationEntity>
+
+    @Query("""
+        SELECT EXISTS (
+        SELECT 1 FROM card_collection_cross_ref 
+        WHERE card_collection_cross_ref.compilationId = :compilationId
+        AND card_collection_cross_ref.cardId = :cardId
+        )
+    """)
+    suspend fun isCardExistsInCompilation(cardId: String, compilationId: Int) : Boolean
+
     suspend fun getCompilationsWithSize() : Flow<List<CompilationWithSize>>{
         return getAllCompilations().map {list ->
             list.map{

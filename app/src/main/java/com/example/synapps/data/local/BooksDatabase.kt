@@ -14,7 +14,7 @@ import com.example.synapps.data.local.dbmodels.CompilationEntity
         CompilationEntity::class,
         CardCompilationCrossRef::class
     ],
-    version = 10
+    version = 12
 )
 abstract class BooksDatabase : RoomDatabase() {
 

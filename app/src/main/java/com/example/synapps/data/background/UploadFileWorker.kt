@@ -23,11 +23,9 @@ class UploadFileWorker @AssistedInject constructor(
 
     override suspend fun doWork(): Result {
         val uri = inputData.getString(PDF_URI_KEY) ?: return Result.failure()
-
         context.contentResolver.openInputStream(uri.toUri()).use { inputStream ->
             val bytes = inputStream?.readBytes()
             val requestBody = bytes?.toRequestBody("application/pdf".toMediaType()) ?: return Result.failure()
-
             val filePart = MultipartBody.Part.createFormData("file", "document.pdf", requestBody)
             apiService.uploadFile(
                 file = filePart

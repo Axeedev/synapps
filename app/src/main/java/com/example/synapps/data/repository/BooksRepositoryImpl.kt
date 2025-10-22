@@ -61,6 +61,15 @@ class BooksRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun isCardExistsInCompilation(
+        cardId: String,
+        compilationId: Int
+    ): Boolean {
+        return dao.isCardExistsInCompilation(cardId,compilationId).also {
+            Log.d("isCardExistsInCompilation", "$cardId, $compilationId, $it")
+        }
+    }
+
     override suspend fun deleteFromFavourites(cardId: String) {
         try {
             dao.deleteFromFavourites(cardId)
@@ -73,6 +82,8 @@ class BooksRepositoryImpl @Inject constructor(
         }
 
     }
+
+    override suspend fun getListOfCompilations() = dao.getListOfCompilations().map { it.toCompilation() }
 
     override suspend fun getAllCompilations(): Flow<List<Compilation>> {
         return dao.getCompilationsWithSize().map {list ->
