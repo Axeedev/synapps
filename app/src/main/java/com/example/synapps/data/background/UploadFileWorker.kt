@@ -17,7 +17,8 @@ import okhttp3.RequestBody.Companion.toRequestBody
 class UploadFileWorker @AssistedInject constructor(
     @Assisted private val context: Context,
     @Assisted workerParameters: WorkerParameters,
-    private val apiService: ApiService
+    private val apiService: ApiService,
+    private val notificationsHelper: NotificationsHelper
 
 ) : CoroutineWorker(context, workerParameters) {
 
@@ -30,7 +31,7 @@ class UploadFileWorker @AssistedInject constructor(
             apiService.uploadFile(
                 file = filePart
             )
-
+            notificationsHelper.showNewCardsNotification(listOf())
         }
 
         return Result.success()

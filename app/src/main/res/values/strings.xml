@@ -1,3 +1,6 @@
 <resources>
     <string name="app_name">synapps</string>
+    <string name="new_cards">New cards</string>
+    <string name="new_cards_were_downloaded">Новые карточки загружены</string>
+    <string name="book_with_cards_has_been_added">Книга добавлена, %1$d доступны для повторения</string>
 </resources>

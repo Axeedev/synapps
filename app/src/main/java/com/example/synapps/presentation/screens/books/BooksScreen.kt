@@ -1,7 +1,10 @@
 package com.example.synapps.presentation.screens.books
 
+import android.os.Build
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.ActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.result.contract.ActivityResultContracts.GetContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,13 +47,18 @@ fun BooksScreen(
         BooksViewModel.ScreenState.Initial -> {
         }
         is BooksViewModel.ScreenState.Loaded -> {
-            val launcher = rememberLauncherForActivityResult(
+            val launcherGetContent = rememberLauncherForActivityResult(
                 contract = GetContent()
             ) { uri ->
                 uri?.let {
                     Log.d("BooksScreen", it.toString())
                     viewModel.processCommand(UploadPdfFile(uri))
                 }
+            }
+            val launcherNotifications = rememberLauncherForActivityResult(
+                contract = ActivityResultContracts.RequestPermission()
+            ) {
+
             }
             Scaffold(
                 modifier = modifier
@@ -62,7 +70,12 @@ fun BooksScreen(
                         containerColor = MaterialTheme.colorScheme.secondary,
                         contentColor = MaterialTheme.colorScheme.primary,
                         onClick = {
-                            launcher.launch("application/pdf")
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                launcherNotifications.launch(
+                                    android.Manifest.permission.POST_NOTIFICATIONS
+                                )
+                            }
+                            launcherGetContent.launch("application/pdf")
                         }
                     ) {
                         Icon(

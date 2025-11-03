@@ -37,8 +37,7 @@ fun CardsOfCompilationScreen(
     onBackClick: () -> Unit
 ){
     val state = viewModel.state.collectAsState()
-    val currentState = state.value
-    when(currentState){
+    when(val currentState = state.value){
         FavouritesViewModel.FavouritesScreenState.Initial -> {
 
 

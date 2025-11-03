@@ -363,13 +363,16 @@ fun TestCard(
                 )
             }
             Spacer(modifier = Modifier.size(16.dp))
-            card.context.toReadableCardFormat(33).forEach {
-                Text(
-                    text = it,
-                    fontSize = 20.sp
-                )
-            }
+//            card.context.toReadableCardFormat(33).forEach {
+//                Text(
+//                    text = it,
+//                    fontSize = 20.sp
+//                )
+//            }
 
+            repeat(8){
+                Text("Very long text")
+            }
             Spacer(modifier = Modifier.size(16.dp))
             Text(
                 text = "© ${card.author}",
