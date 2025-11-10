@@ -19,4 +19,7 @@ import com.example.synapps.data.local.dbmodels.CompilationEntity
 abstract class BooksDatabase : RoomDatabase() {
 
     abstract fun dao(): BooksDao
+    companion object{
+        const val DATABASE_NAME = "Books database"
+    }
 }

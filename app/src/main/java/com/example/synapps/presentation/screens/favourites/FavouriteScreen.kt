@@ -454,7 +454,6 @@ fun AllCards(
     favouriteCards: List<Card>,
     onDeleteCardClicked: (Card) -> Unit,
     paddingValues: PaddingValues
-
 ) {
     LazyColumn(
         modifier = modifier.padding(start = 16.dp, end = 16.dp),

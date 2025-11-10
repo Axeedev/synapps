@@ -1,6 +1,7 @@
 package com.example.synapps.di
 
 import android.content.Context
+import androidx.room.Database
 import androidx.room.Room
 import androidx.work.WorkManager
 import com.example.synapps.data.local.BooksDao
@@ -70,7 +71,7 @@ interface AppModule {
         @Provides
         fun provideDatabase(@ApplicationContext context: Context): BooksDatabase {
             return Room.databaseBuilder(
-                name = "Books database",
+                name = BooksDatabase.DATABASE_NAME ,
                 context = context,
                 klass = BooksDatabase::class.java
             ).fallbackToDestructiveMigration(dropAllTables = true)
