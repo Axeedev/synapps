@@ -25,9 +25,14 @@ import com.example.synapps.R
 
 @Composable
 fun LostConnectionScreen(
-    modifier: Modifier = Modifier
-) {
+    modifier: Modifier = Modifier,
+    mainText: String = "Потеряно соединение с интернетом",
+    secondText: String = "Возможно включен VPN. Выключите его и повторите попытку",
+    iconId: Int = R.drawable.ic_lost_connection,
+    button1Text: String = "Повторить",
+    button2Text: String? = null
 
+) {
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -37,7 +42,7 @@ fun LostConnectionScreen(
         Spacer(Modifier.size(136.dp))
         Text(
             modifier = Modifier.padding(16.dp),
-            text = "Потеряно соединение с интернетом",
+            text = mainText,
             lineHeight = 32.sp,
             fontSize = 27.sp,
             textAlign = TextAlign.Center,
@@ -48,11 +53,11 @@ fun LostConnectionScreen(
             fontSize = 14.sp,
             lineHeight = 16.sp,
             textAlign = TextAlign.Center,
-            text = "Возможно, включен VPN. Выключите его и повторите попытку",
+            text = secondText,
             color = Color(0xFF949494)
         )
         Icon(
-            painter = painterResource(R.drawable.ic_lost_connection),
+            painter = painterResource(iconId),
             tint = Color(0xffD3D3D3),
             contentDescription = "lost connection"
         )
@@ -65,10 +70,24 @@ fun LostConnectionScreen(
             onClick = {}
         ) {
             Text(
-                text = "Повторить",
+                text = button1Text,
                 fontSize = 14.sp,
                 color = MaterialTheme.colorScheme.onBackground
             )
+        }
+        button2Text?.let {
+            Button(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.onPrimary),
+                onClick = {}
+            ) {
+                Text(
+                    text = it,
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+            }
         }
     }
 
