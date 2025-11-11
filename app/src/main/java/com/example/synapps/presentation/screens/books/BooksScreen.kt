@@ -1,6 +1,9 @@
 package com.example.synapps.presentation.screens.books
 
+import android.content.Context
+import android.net.Uri
 import android.os.Build
+import android.provider.OpenableColumns
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.ActivityResult
@@ -24,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -41,9 +45,8 @@ fun BooksScreen(
     viewModel: BooksViewModel = hiltViewModel()
 ) {
     val state = viewModel.state.collectAsState()
-    val currState = state.value
-
-    when (currState) {
+    val context = LocalContext.current
+    when (val currState = state.value) {
         BooksViewModel.ScreenState.Initial -> {
         }
         is BooksViewModel.ScreenState.Loaded -> {
@@ -52,6 +55,10 @@ fun BooksScreen(
             ) { uri ->
                 uri?.let {
                     Log.d("BooksScreen", it.toString())
+                    val fileName = getFileNameFromUri(context, it)
+                    fileName?.let { s ->
+                        Log.d("BooksScreen", s)
+                    }
                     viewModel.processCommand(UploadPdfFile(uri))
                 }
             }
@@ -114,4 +121,20 @@ fun BooksScreen(
             }
         }
     }
+}
+
+
+private fun getFileNameFromUri(context: Context, uri: Uri): String? {
+    var name: String? = null
+    context.contentResolver.getType(uri)?.let {
+        Log.d("BooksScreen", it)
+    }
+    val cursor = context.contentResolver.query(uri, null, null, null, null)
+    cursor?.use {
+        val nameIndex = it.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+        if (it.moveToFirst() && nameIndex != -1) {
+            name = it.getString(nameIndex)
+        }
+    }
+    return name
 }

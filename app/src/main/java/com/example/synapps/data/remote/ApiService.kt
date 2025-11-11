@@ -3,6 +3,7 @@ package com.example.synapps.data.remote
 import coil3.Uri
 import com.example.synapps.data.remote.dtos.BookInfoDto
 import com.example.synapps.data.remote.dtos.BooksResponse
+import com.example.synapps.data.remote.dtos.FilesResponse
 import okhttp3.MultipartBody
 import retrofit2.http.GET
 import retrofit2.http.Multipart
@@ -20,6 +21,6 @@ interface ApiService {
     @Multipart
     @POST("uploads")
     suspend fun uploadFile(
-        @Part file: MultipartBody.Part,
-    )
+        @Part file: List<MultipartBody.Part>,
+    ): FilesResponse
 }

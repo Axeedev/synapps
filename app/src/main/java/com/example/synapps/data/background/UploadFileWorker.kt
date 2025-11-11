@@ -1,6 +1,7 @@
 package com.example.synapps.data.background
 
 import android.content.Context
+import android.util.Log
 import androidx.core.net.toUri
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
@@ -27,10 +28,14 @@ class UploadFileWorker @AssistedInject constructor(
         context.contentResolver.openInputStream(uri.toUri()).use { inputStream ->
             val bytes = inputStream?.readBytes()
             val requestBody = bytes?.toRequestBody("application/pdf".toMediaType()) ?: return Result.failure()
-            val filePart = MultipartBody.Part.createFormData("file", "document.pdf", requestBody)
-            apiService.uploadFile(
-                file = filePart
+            val filePart = MultipartBody.Part.createFormData(
+                "file", "document.pdf", requestBody
             )
+            Log.d("UploadFileWorker", filePart.body.toString() )
+            val response = apiService.uploadFile(
+                file = listOf(filePart)
+            )
+            Log.d("UploadFileWorker", response.toString())
             notificationsHelper.showNewCardsNotification(listOf())
         }
 
