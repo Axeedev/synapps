@@ -11,6 +11,7 @@ import com.example.synapps.data.repository.BooksRepositoryImpl.Companion.PDF_URI
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.toRequestBody
 
@@ -24,22 +25,35 @@ class UploadFileWorker @AssistedInject constructor(
 ) : CoroutineWorker(context, workerParameters) {
 
     override suspend fun doWork(): Result {
-        val uri = inputData.getString(PDF_URI_KEY) ?: return Result.failure()
-        context.contentResolver.openInputStream(uri.toUri()).use { inputStream ->
-            val bytes = inputStream?.readBytes()
-            val requestBody = bytes?.toRequestBody("application/pdf".toMediaType()) ?: return Result.failure()
-            val filePart = MultipartBody.Part.createFormData(
-                "file", "document.pdf", requestBody
-            )
-            Log.d("UploadFileWorker", filePart.body.toString() )
-            val response = apiService.uploadFile(
-                file = listOf(filePart)
-            )
-            Log.d("UploadFileWorker", response.toString())
-            notificationsHelper.showNewCardsNotification(listOf())
-        }
+        val uriString = inputData.getString(PDF_URI_KEY) ?: return Result.failure()
+        val uri = uriString.toUri()
 
-        return Result.success()
+        return try {
+            val parts = mutableListOf<MultipartBody.Part>()
+
+            context.contentResolver.openInputStream(uri).use { inputStream ->
+                val bytes = inputStream?.readBytes() ?: return Result.failure()
+
+                val requestBody = bytes.toRequestBody("application/pdf".toMediaTypeOrNull())
+                val filePart = MultipartBody.Part.createFormData(
+                    name = "files",
+                    filename = "document.pdf",
+                    body = requestBody
+                )
+
+                parts.add(filePart)
+            }
+
+            val response = apiService.uploadFile(parts)
+
+            Log.d("UploadFileWorker", "Response: $response")
+            notificationsHelper.showNewCardsNotification(listOf())
+
+            Result.success()
+        } catch (e: Exception) {
+            Log.e("UploadFileWorker", "Upload failed", e)
+            Result.failure()
+        }
     }
 
 }

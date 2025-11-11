@@ -211,6 +211,7 @@ class BooksRepositoryImpl @Inject constructor(
     }
 
     override suspend fun uploadPdfFile(uri: Uri) {
+        Log.d("Books", uri.toString())
         val request = OneTimeWorkRequestBuilder<UploadFileWorker>()
             .setInputData(
                 workDataOf(

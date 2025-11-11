@@ -21,6 +21,6 @@ interface ApiService {
     @Multipart
     @POST("uploads")
     suspend fun uploadFile(
-        @Part file: List<MultipartBody.Part>,
+        @Part files: List<MultipartBody.Part>,
     ): FilesResponse
 }
