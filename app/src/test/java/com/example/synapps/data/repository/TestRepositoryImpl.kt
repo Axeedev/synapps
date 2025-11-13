@@ -22,6 +22,10 @@ class TestRepositoryImpl : BooksRepository {
         TODO("Not yet implemented")
     }
 
+    override suspend fun getBookById(bookId: String): Book {
+        TODO("Not yet implemented")
+    }
+
     override fun getBooks(): Flow<List<Book>> {
         return flow {  emit(books) }
     }
