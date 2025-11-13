@@ -151,6 +151,10 @@ interface BooksDao {
     """)
     suspend fun isCardExistsInCompilation(cardId: String, compilationId: Int) : Boolean
 
+    @Query("SELECT * FROM books WHERE bookId == :bookId LIMIT 1")
+    suspend fun getBookById(bookId: String): BookEntity
+
+
     suspend fun getCompilationsWithSize() : Flow<List<CompilationWithSize>>{
         return getAllCompilations().map {list ->
             list.map{

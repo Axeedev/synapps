@@ -84,7 +84,6 @@ import com.example.synapps.presentation.navigation.Screen
 import com.example.synapps.presentation.other_icons.CustomIcons
 import com.example.synapps.presentation.screens.favourites.SearchField
 import com.example.synapps.utils.toFirstUppercase
-import com.example.synapps.utils.toReadableCardFormat
 import com.spartapps.swipeablecards.state.SwipeableCardsState
 import com.spartapps.swipeablecards.state.rememberSwipeableCardsState
 import com.spartapps.swipeablecards.ui.SwipeableCardDirection
@@ -108,9 +107,7 @@ fun CardsScreen(
     ) {
 
     val screenState = viewModel.state.collectAsState()
-    val currentState = screenState.value
-
-    when (currentState) {
+    when (val currentState = screenState.value) {
         CardsViewModel.ScreenState.Initial -> {
 
         }
@@ -137,7 +134,8 @@ fun CardsScreen(
                 contentColor = Color.Black,
                 topBar = {
                     CenterTopBar(
-                        onBackClicked = onBackClicked
+                        onBackClicked = onBackClicked,
+                        title = currentState.book.title
                     )
                 },
                 snackbarHost = {
@@ -260,7 +258,7 @@ fun CardsScreen(
                                                 )
                                             )
                                         },
-                                        isButtonEnabled = currentState.isButtonEnabled,
+                                        isButtonEnabled = currentState.isSaveCardButtonEnabled,
                                         onSaveButtonClick = {
                                             viewModel.processCommand(
                                                 CardsViewModel.CardsScreenCommand.ClickSaveButton(
@@ -283,6 +281,10 @@ fun CardsScreen(
 
                                     ) {
                                     CreateCompilationScreen(
+                                        isButtonEnabled = currentState.isCreateCompilationButtonEnabled,
+                                        onNameTyping = {
+                                            viewModel.processCommand(CardsViewModel.CardsScreenCommand.InputCompilationName(it))
+                                        },
                                         onSaveClicked = { name ->
                                             viewModel.processCommand(
                                                 CardsViewModel.CardsScreenCommand.CreateCompilation(
@@ -324,9 +326,7 @@ fun TestCard(
     card: Card
 ) {
     ElevatedCard(
-        modifier = modifier
-            .graphicsLayer {
-            },
+        modifier = modifier,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.background
         ),
@@ -462,6 +462,7 @@ fun BottomPanel(
 @Composable
 fun CenterTopBar(
     modifier: Modifier = Modifier,
+    title: String,
     onBackClicked: () -> Unit,
 ) {
     CenterAlignedTopAppBar(
@@ -481,7 +482,7 @@ fun CenterTopBar(
         },
         title = {
             Text(
-                text = "Book title",
+                text = title,
                 fontSize = 12.sp,
                 color = Color(0xFF707070)
             )
@@ -697,6 +698,8 @@ fun CompilationWithCheckboxItem(
 @Composable
 fun CreateCompilationScreen(
     modifier: Modifier = Modifier,
+    isButtonEnabled: Boolean,
+    onNameTyping: (String) -> Unit,
     onSaveClicked: (String) -> Unit,
     onBackClicked: () -> Unit
 ) {
@@ -742,6 +745,7 @@ fun CreateCompilationScreen(
             value = value,
             onValueChange = {
                 value = it
+                onNameTyping(value)
             },
             colors = TextFieldDefaults.colors(
                 unfocusedIndicatorColor = Color.Transparent,
@@ -760,21 +764,40 @@ fun CreateCompilationScreen(
             },
         )
         Spacer(Modifier.size(16.dp))
-        Button(
+        ButtonCreateCompilation(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
-            onClick = { onSaveClicked.invoke(value) },
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Color(0xFF007AFF),
-                contentColor = MaterialTheme.colorScheme.background
-            )
-        ) {
-            Text(
-                text = "Создать и сохранить подборку",
-                fontSize = 17.sp
-            )
-        }
+            isButtonEnabled = isButtonEnabled,
+            onSaveClicked = onSaveClicked,
+            value = value,
+        )
         Spacer(Modifier.size(24.dp))
+    }
+}
+
+@Composable
+fun ButtonCreateCompilation(
+    modifier: Modifier = Modifier,
+    isButtonEnabled: Boolean,
+    onSaveClicked: (String) -> Unit,
+    value: String
+){
+
+    Button(
+        modifier = modifier,
+        enabled = isButtonEnabled,
+        shape = RoundedCornerShape(12.dp),
+        onClick = { onSaveClicked.invoke(value) },
+        colors = ButtonDefaults.buttonColors(
+            containerColor = Color(0xFF007AFF),
+            contentColor = MaterialTheme.colorScheme.background,
+            disabledContainerColor = Color(0xFF007AFF).copy(alpha = 0.2f),
+            disabledContentColor = MaterialTheme.colorScheme.background,
+        )
+    ) {
+        Text(
+            text = "Создать и сохранить подборку",
+            fontSize = 17.sp
+        )
     }
 }
 

@@ -3,10 +3,12 @@ package com.example.synapps.presentation.screens.cards
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.synapps.domain.entities.Book
 import com.example.synapps.domain.entities.Card
 import com.example.synapps.domain.entities.Compilation
 import com.example.synapps.domain.usecases.AddToFavouritesUseCase
 import com.example.synapps.domain.usecases.GetAllCompilationsUseCase
+import com.example.synapps.domain.usecases.GetBookByIdUseCase
 import com.example.synapps.domain.usecases.GetCardsOfBookUseCase
 import com.example.synapps.domain.usecases.InsertCardToCompilationUseCase
 import com.example.synapps.domain.usecases.InsertCompilationUseCase
@@ -34,6 +36,7 @@ class CardsViewModel @AssistedInject constructor(
     private val insertCompilationUseCase: InsertCompilationUseCase,
     private val insertCardToCompilationUseCase: InsertCardToCompilationUseCase,
     private val isCardExistsInCompilationUseCase: IsCardExistsInCompilationUseCase,
+    private val getBookByIdUseCase: GetBookByIdUseCase,
     @Assisted("bookId") private val bookId: String
 ) : ViewModel() {
 
@@ -43,6 +46,22 @@ class CardsViewModel @AssistedInject constructor(
         get() = _state.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            val book = getBookByIdUseCase(bookId)
+            _state.update {prev ->
+                if (prev is ScreenState.Loaded){
+                    prev.copy(book = book)
+                }
+                else {
+                    ScreenState.Loaded(
+                        cards = listOf(),
+                        mapOf(),
+                        1,
+                        book = book)
+                }
+            }
+        }
+
         getCardsOfBookUseCase(bookId)
             .onEach { list ->
                 Log.d("CardsViewModel", list.joinToString(", "))
@@ -151,6 +170,14 @@ class CardsViewModel @AssistedInject constructor(
 
             }
 
+            is CardsScreenCommand.InputCompilationName -> {
+                _state.update {prev ->
+                    if (prev is ScreenState.Loaded){
+                        prev.copy(createCompilationQuery = cardsScreenCommand.name)
+                    }
+                    else prev
+                }
+            }
         }
     }
 
@@ -170,6 +197,8 @@ class CardsViewModel @AssistedInject constructor(
 
         data class ClickSaveButton(val cardId: String) : CardsScreenCommand
 
+        data class InputCompilationName(val name: String) : CardsScreenCommand
+
     }
 
 
@@ -183,6 +212,16 @@ class CardsViewModel @AssistedInject constructor(
             val compilations: Map<Compilation, Boolean>,
             val currentCardIndex: Int,
             val listCompilations: List<Compilation> = listOf(),
+            val createCompilationQuery: String = "",
+            val book: Book = Book(
+                id = "",
+                title = "Book title",
+                editionNumber = 0,
+                year = 0,
+                publisher = "",
+                authors = "",
+                genres = ""
+            ),
         ) : ScreenState {
             val size = cards.size
             val selectedCompilations
@@ -192,10 +231,12 @@ class CardsViewModel @AssistedInject constructor(
                     it.key
                 }
 
-            val isButtonEnabled: Boolean
+            val isSaveCardButtonEnabled: Boolean
                 get() = compilations.values.any {
                     it
                 }
+            val isCreateCompilationButtonEnabled
+                get() = createCompilationQuery.isNotEmpty()
         }
 
     }

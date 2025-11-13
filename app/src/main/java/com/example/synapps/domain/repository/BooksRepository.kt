@@ -23,11 +23,12 @@ interface BooksRepository {
     ) : Flow<List<Card>>
 
 
+    suspend fun getBookById(bookId: String) : Book
     suspend fun getListOfCompilations() : List<Compilation>
     suspend fun isCardExistsInCompilation(cardId: String, compilationId: Int): Boolean
     suspend fun getCompilationById(compilationId: Int) : Compilation
-    suspend fun addToFavourites(cardId: String)
-    suspend fun deleteFromFavourites(cardId: String)
+    suspend fun addCardToFavourites(cardId: String)
+    suspend fun deleteCardFromFavourites(cardId: String)
     suspend fun updateBooksAndCards()
     suspend fun uploadPdfFile(uri: Uri)
     suspend fun insertCompilation(compilation: Compilation)

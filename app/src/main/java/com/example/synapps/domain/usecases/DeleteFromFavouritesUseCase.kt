@@ -6,5 +6,5 @@ import javax.inject.Inject
 class DeleteFromFavouritesUseCase @Inject constructor(
     private val repository: BooksRepository
 ) {
-    suspend operator fun invoke(cardId: String) = repository.deleteFromFavourites(cardId)
+    suspend operator fun invoke(cardId: String) = repository.deleteCardFromFavourites(cardId)
 }

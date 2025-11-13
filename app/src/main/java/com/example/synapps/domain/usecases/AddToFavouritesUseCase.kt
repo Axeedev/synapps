@@ -7,6 +7,6 @@ class AddToFavouritesUseCase@Inject constructor(
     private val repository: BooksRepository
 ) {
     suspend operator fun invoke(cardId: String){
-        repository.addToFavourites(cardId)
+        repository.addCardToFavourites(cardId)
     }
 }

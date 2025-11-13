@@ -49,7 +49,7 @@ class BooksRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun addToFavourites(cardId: String) {
+    override suspend fun addCardToFavourites(cardId: String) {
         try {
             dao.addToFavourites(cardId)
         }
@@ -70,7 +70,7 @@ class BooksRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun deleteFromFavourites(cardId: String) {
+    override suspend fun deleteCardFromFavourites(cardId: String) {
         try {
             dao.deleteFromFavourites(cardId)
         }
@@ -175,6 +175,10 @@ class BooksRepositoryImpl @Inject constructor(
             }
         }
 
+    }
+
+    override suspend fun getBookById(bookId: String): Book {
+        return dao.getBookById(bookId).toBook()
     }
 
     private fun getMappedCards(response: BookInfoDto): List<CardEntity> {
