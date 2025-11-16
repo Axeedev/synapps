@@ -4,7 +4,6 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     id("com.google.dagger.hilt.android")
-    kotlin("plugin.serialization") version "2.2.20"
 }
 
 android {
@@ -43,57 +42,32 @@ android {
 }
 
 dependencies {
-    implementation(libs.compose.swipeable.cards)
+
+    implementation(project(":domain"))
+    implementation(project(":presentation"))
+    implementation(project(":data"))
     //room
-    implementation(libs.androidx.room.runtime)
-    testImplementation(libs.junit.junit)
-    testImplementation(libs.junit.junit)
-    testImplementation(libs.junit.junit)
-    testImplementation(libs.junit.junit)
-    ksp(libs.androidx.room.compiler)
-    implementation(libs.androidx.room.ktx)
     //hilt
     implementation(libs.hilt.android)
     ksp(libs.hilt.android.compiler)
-    implementation(libs.androidx.hilt.navigation.compose)
     //retrofit
-    implementation(libs.retrofit)
-    implementation(libs.kotlinx.serialization.json)
-    implementation(libs.converter.kotlinx.serialization)
     //coil
-    implementation(libs.coil.compose)
-    implementation(libs.coil.network.okhttp)
     //nav
     implementation(libs.androidx.navigation.compose)
     //splash
     implementation(libs.androidx.core.splashscreen)
     //worker
-    implementation(libs.androidx.work.runtime.ktx)
 
     implementation(libs.androidx.hilt.work)
     // When using Kotlin.
-    ksp(libs.androidx.hilt.compiler)
     //datastore
-    implementation(libs.androidx.datastore.preferences)
 
 
+    testImplementation(libs.junit.junit)
 
-    implementation(libs.androidx.compose.material3)
-
-    implementation(libs.androidx.core.ktx)
-    implementation(libs.androidx.lifecycle.runtime.ktx)
-    implementation(libs.androidx.activity.compose)
-    implementation(platform(libs.androidx.compose.bom))
-    implementation(libs.androidx.ui)
-    implementation(libs.androidx.ui.graphics)
-    implementation(libs.androidx.ui.tooling.preview)
-    implementation(libs.androidx.material3)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
-    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
-    androidTestImplementation(libs.androidx.espresso.core)
-    androidTestImplementation(platform(libs.androidx.compose.bom))
-    androidTestImplementation(libs.androidx.ui.test.junit4)
+    testImplementation(libs.kotlinx.coroutines.test)
     debugImplementation(libs.androidx.ui.tooling)
     debugImplementation (libs.squareup.leakcanary.android)
     debugImplementation(libs.androidx.ui.test.manifest)
