@@ -1,6 +1,5 @@
 package com.example.presentation.screens.cards
 
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.domain.entities.Book
@@ -19,13 +18,9 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.collections.associateWith
-import kotlin.collections.filter
 
 
 @HiltViewModel(
@@ -48,54 +43,32 @@ class CardsViewModel @AssistedInject constructor(
         get() = _state.asStateFlow()
 
     init {
-//        viewModelScope.launch {
-//            val book = getBookByIdUseCase(bookId)
-//            _state.update {prev ->
-//                if (prev is ScreenState.Loaded){
-//                    prev.copy(book = book)
-//                }
-//                else {
-//                    ScreenState.Loaded(
-//                        cards = listOf(),
-//                        mapOf(),
-//                        1,
-//                        book = book)
-//                }
-//            }
-//        }
-
-        getCardsOfBookUseCase(bookId)
-            .onEach { list ->
-                Log.d("CardsViewModel", list.joinToString(", "))
-                _state.update { previous ->
-                    if (previous is ScreenState.Loaded) {
-                        previous.copy(cards = list)
-                    } else ScreenState.Loaded(cards = list, mapOf(), 1)
-                }
-            }.launchIn(viewModelScope)
-
         viewModelScope.launch {
-            getAllCompilationsUseCase()
-                .onEach { list ->
-                    _state.update { previous ->
-                        if (previous is ScreenState.Loaded) {
-//                            val currentCardId = previous.cards[previous.currentCardIndex-1].id
-                            val map = list.associateWith {
-//                                isCardExistsInCompilationUseCase(
-//                                    currentCardId,
-//                                    it.id
-//                                )
-                                false
-                            }
-                            previous.copy(compilations = map, listCompilations = list)
-                        } else {
-                            ScreenState.Loaded(listOf(), mapOf(), 1, list)
-                        }
-                    }
-                }.collect()
+            subscribe()
         }
-
     }
+
+    suspend fun subscribe(){
+        val book = getBookByIdUseCase(bookId)
+        combine(
+            flow = getCardsOfBookUseCase(bookId),
+            flow2 = getAllCompilationsUseCase(),
+        ){ cards, compilations ->
+            val map = compilations.associateWith {
+                isCardExistsInCompilationUseCase(cards.first().id, it.id)
+            }
+            ScreenState.Loaded(
+                cards = cards,
+                compilations = map,
+                currentCardIndex = if (cards.isNotEmpty()) 1 else 0,
+                book = book,
+                listCompilations = compilations
+            )
+        }.collect {value ->
+            _state.value = value
+        }
+    }
+
 
     fun processCommand(
         cardsScreenCommand: CardsScreenCommand
@@ -110,19 +83,23 @@ class CardsViewModel @AssistedInject constructor(
                             } else {
                                 val map = prev.listCompilations.associateWith {
                                     isCardExistsInCompilationUseCase(
-                                        cardId = prev.cards[prev.currentCardIndex].id,
-                                        compilationId = it.id
+                                        prev.cards[prev.currentCardIndex].id,
+                                        it.id
                                     )
                                 }
-                                prev.copy(currentCardIndex = cardsScreenCommand.swipeDirection.index + 1, compilations = map)
+                                prev.copy(
+                                    currentCardIndex = cardsScreenCommand.swipeDirection.index + 1,
+                                    compilations = map
+                                )
                             }
                         } else {
                             prev
                         }
                     }
-                    when(val direction = cardsScreenCommand.swipeDirection){
+                    when (val direction = cardsScreenCommand.swipeDirection) {
                         is SwipeDirection.SwipeLeft -> {
                         }
+
                         is SwipeDirection.SwipeRight -> {
                             addToFavouritesUseCase(cardId = direction.card.id)
                         }
@@ -174,11 +151,10 @@ class CardsViewModel @AssistedInject constructor(
             }
 
             is CardsScreenCommand.InputCompilationName -> {
-                _state.update {prev ->
-                    if (prev is ScreenState.Loaded){
+                _state.update { prev ->
+                    if (prev is ScreenState.Loaded) {
                         prev.copy(createCompilationQuery = cardsScreenCommand.name)
-                    }
-                    else prev
+                    } else prev
                 }
             }
         }
@@ -213,8 +189,8 @@ class CardsViewModel @AssistedInject constructor(
         data class Loaded(
             val cards: List<Card>,
             val compilations: Map<Compilation, Boolean>,
-            val currentCardIndex: Int,
-            val listCompilations: List<Compilation> = listOf(),
+            val currentCardIndex: Int = 0,
+            val listCompilations: List<Compilation>,
             val createCompilationQuery: String = "",
             val book: Book = Book(
                 id = "",
@@ -233,7 +209,6 @@ class CardsViewModel @AssistedInject constructor(
                 }.map {
                     it.key
                 }
-
             val isSaveCardButtonEnabled: Boolean
                 get() = compilations.values.any {
                     it
@@ -251,7 +226,7 @@ class CardsViewModel @AssistedInject constructor(
         ): CardsViewModel
     }
 
-     sealed class SwipeDirection(open val index: Int){
+    sealed class SwipeDirection(open val index: Int) {
 
         data class SwipeRight(
             val card: Card,

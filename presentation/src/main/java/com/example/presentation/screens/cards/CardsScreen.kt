@@ -1,5 +1,6 @@
 package com.example.presentation.screens.cards
 
+import android.util.Log
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -231,8 +232,6 @@ fun CardsScreen(
                             },
                             sheetState = sheetState
                         ) {
-
-
                             val navController = rememberNavController()
                             NavHost(
                                 modifier = Modifier.padding(horizontal = 16.dp),
@@ -241,7 +240,6 @@ fun CardsScreen(
                             ) {
                                 composable(
                                     Screen.Compilations.route,
-
                                     sizeTransform = {
                                         SizeTransform(clip = false)
                                     },
@@ -633,6 +631,7 @@ fun BottomSheetContent(
                 }
             }
 
+            if (compilations.isEmpty()) Log.d("Content", "size is 0")
             compilations.forEach { (compilation, isSelected) ->
                 item {
                     CompilationWithCheckboxItem(
