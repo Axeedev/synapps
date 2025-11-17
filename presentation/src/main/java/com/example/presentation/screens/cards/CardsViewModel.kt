@@ -48,21 +48,21 @@ class CardsViewModel @AssistedInject constructor(
         get() = _state.asStateFlow()
 
     init {
-        viewModelScope.launch {
-            val book = getBookByIdUseCase(bookId)
-            _state.update {prev ->
-                if (prev is ScreenState.Loaded){
-                    prev.copy(book = book)
-                }
-                else {
-                    ScreenState.Loaded(
-                        cards = listOf(),
-                        mapOf(),
-                        1,
-                        book = book)
-                }
-            }
-        }
+//        viewModelScope.launch {
+//            val book = getBookByIdUseCase(bookId)
+//            _state.update {prev ->
+//                if (prev is ScreenState.Loaded){
+//                    prev.copy(book = book)
+//                }
+//                else {
+//                    ScreenState.Loaded(
+//                        cards = listOf(),
+//                        mapOf(),
+//                        1,
+//                        book = book)
+//                }
+//            }
+//        }
 
         getCardsOfBookUseCase(bookId)
             .onEach { list ->
@@ -79,12 +79,13 @@ class CardsViewModel @AssistedInject constructor(
                 .onEach { list ->
                     _state.update { previous ->
                         if (previous is ScreenState.Loaded) {
-                            val currentCardId = previous.cards[previous.currentCardIndex-1].id
+//                            val currentCardId = previous.cards[previous.currentCardIndex-1].id
                             val map = list.associateWith {
-                                isCardExistsInCompilationUseCase(
-                                    currentCardId,
-                                    it.id
-                                )
+//                                isCardExistsInCompilationUseCase(
+//                                    currentCardId,
+//                                    it.id
+//                                )
+                                false
                             }
                             previous.copy(compilations = map, listCompilations = list)
                         } else {

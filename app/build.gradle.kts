@@ -58,6 +58,11 @@ dependencies {
     implementation(libs.androidx.core.splashscreen)
     //worker
 
+    implementation(libs.androidx.room.runtime)
+
+    implementation(libs.retrofit)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.converter.kotlinx.serialization)
     implementation(libs.androidx.hilt.work)
     // When using Kotlin.
     //datastore

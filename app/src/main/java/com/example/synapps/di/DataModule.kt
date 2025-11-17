@@ -1,4 +1,4 @@
-package com.example.data.di
+package com.example.synapps.di
 
 import android.content.Context
 import androidx.room.Room
@@ -18,7 +18,6 @@ import retrofit2.Converter
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import javax.inject.Singleton
-
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -43,7 +42,7 @@ interface DataModule {
         @Provides
         fun provideDatabase(@ApplicationContext context: Context): BooksDatabase {
             return Room.databaseBuilder(
-                name = BooksDatabase.DATABASE_NAME ,
+                name = BooksDatabase.Companion.DATABASE_NAME ,
                 context = context,
                 klass = BooksDatabase::class.java
             ).fallbackToDestructiveMigration(dropAllTables = true)
