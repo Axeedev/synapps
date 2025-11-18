@@ -8,6 +8,7 @@ import android.provider.OpenableColumns
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.contract.ActivityResultContracts.*
 import androidx.activity.result.contract.ActivityResultContracts.GetContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,6 +33,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.example.presentation.R
+import com.example.presentation.screens.books.BooksViewModel.BooksCommand.*
 import com.example.presentation.screens.fragments.CardBook
 
 
@@ -58,11 +60,11 @@ fun BooksScreen(
                     fileName?.let { s ->
                         Log.d("BooksScreen", s)
                     }
-                    viewModel.processCommand(BooksViewModel.BooksCommand.UploadPdfFile(uri))
+                    viewModel.processCommand(UploadPdfFile(uri))
                 }
             }
             val launcherNotifications = rememberLauncherForActivityResult(
-                contract = ActivityResultContracts.RequestPermission()
+                contract = RequestPermission()
             ) {
 
             }
@@ -118,6 +120,10 @@ fun BooksScreen(
                     color = MaterialTheme.colorScheme.onBackground
                 )
             }
+        }
+
+        is BooksViewModel.ScreenState.Error -> {
+
         }
     }
 }

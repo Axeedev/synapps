@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.domain.entities.Book
 import com.example.domain.entities.Card
 import com.example.domain.entities.Compilation
+import com.example.domain.repository.Resource
 import com.example.domain.usecases.AddToFavouritesUseCase
 import com.example.domain.usecases.GetAllCompilationsUseCase
 import com.example.domain.usecases.GetBookByIdUseCase
@@ -37,7 +38,7 @@ class CardsViewModel @AssistedInject constructor(
     @Assisted("bookId") private val bookId: String
 ) : ViewModel() {
 
-    private val _state: MutableStateFlow<ScreenState> = MutableStateFlow(ScreenState.Loading)
+    private val _state: MutableStateFlow<ScreenState> = MutableStateFlow(ScreenState.Initial)
 
     val state
         get() = _state.asStateFlow()
@@ -53,17 +54,28 @@ class CardsViewModel @AssistedInject constructor(
         combine(
             flow = getCardsOfBookUseCase(bookId),
             flow2 = getAllCompilationsUseCase(),
-        ){ cards, compilations ->
-            val map = compilations.associateWith {
-                isCardExistsInCompilationUseCase(cards.first().id, it.id)
+        ){ resource, compilations ->
+            when(resource){
+                is Resource.Error -> {
+                    ScreenState.Error(resource.message)
+                }
+                Resource.Loading -> {
+                    ScreenState.Loading
+                }
+                is Resource.Success<List<Card>> -> {
+                    val map = compilations.associateWith {
+                        isCardExistsInCompilationUseCase(resource.data.first().id, it.id)
+                    }
+                    ScreenState.Loaded(
+                        cards = resource.data,
+                        compilations = map,
+                        currentCardIndex = if (resource.data.isNotEmpty()) 1 else 0,
+                        book = book,
+                        listCompilations = compilations
+                    )
+                }
             }
-            ScreenState.Loaded(
-                cards = cards,
-                compilations = map,
-                currentCardIndex = if (cards.isNotEmpty()) 1 else 0,
-                book = book,
-                listCompilations = compilations
-            )
+
         }.collect {value ->
             _state.value = value
         }
@@ -185,6 +197,8 @@ class CardsViewModel @AssistedInject constructor(
         data object Initial : ScreenState
 
         data object Loading : ScreenState
+
+        data class Error(val message: String) : ScreenState
 
         data class Loaded(
             val cards: List<Card>,

@@ -7,9 +7,9 @@ import kotlinx.coroutines.flow.Flow
 
 interface BooksRepository {
 
-    fun getCardsOfBook(bookId: String) : Flow<List<Card>>
-    fun getBooks() : Flow<List<Book>>
-    fun getFavouriteCards() : Flow<List<Card>>
+    fun getCardsOfBook(bookId: String) : Flow<Resource<List<Card>>>
+    fun getBooks() : Flow<Resource<List<Book>>>
+    fun getFavouriteCards() : Flow<Resource<List<Card>>>
     fun getCardsByTopics(topics: List<String>) : Flow<List<Card>>
     fun searchCardsByQuery(query: String) : Flow<List<Card>>
     fun getCardsByQueryAndTopics(query: String, topics: List<String>): Flow<List<Card>>

@@ -12,6 +12,7 @@ import com.example.domain.usecases.GetCardsByQueryAndTopicsUseCase
 import com.example.domain.usecases.GetCardsByTopicsUseCase
 import com.example.domain.usecases.GetCardsOfCompilationUseCase
 import com.example.domain.usecases.GetCompilationByIdUseCase
+import com.example.domain.usecases.GetFavouriteCardsUseCase
 import com.example.domain.usecases.SearchCompilationUseCase
 import com.example.domain.usecases.SearchCompilationsWithCardByTopicsUseCase
 import com.example.domain.usecases.SearchCompilationsWithCardsUseCase
@@ -23,6 +24,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterIsInstance
@@ -38,6 +40,7 @@ import kotlin.collections.toMutableMap
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 @HiltViewModel(assistedFactory = FavouritesViewModel.CardsFactory::class)
 class FavouritesViewModel @AssistedInject constructor(
+    private val getFavouriteCardsUseCase: GetFavouriteCardsUseCase,
     private val deleteFromFavouritesUseCase: DeleteFromFavouritesUseCase,
     private val getCardsByTopicsUseCase: GetCardsByTopicsUseCase,
     private val getCardsByQueryAndTopicsUseCase: GetCardsByQueryAndTopicsUseCase,
@@ -74,6 +77,8 @@ class FavouritesViewModel @AssistedInject constructor(
         subscribeQueryAndTypes()
         subscribeSelectedTypes()
         subscribeCompilations()
+    }
+    suspend fun subscribe(){
 
 
     }
@@ -214,6 +219,8 @@ class FavouritesViewModel @AssistedInject constructor(
         data object Initial : FavouritesScreenState
 
         data object Loading : FavouritesScreenState
+
+        data class Error(val message: String) : FavouritesScreenState
 
         data class Loaded(
             val title: String = "",

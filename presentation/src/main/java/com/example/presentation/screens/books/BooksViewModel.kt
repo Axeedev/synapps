@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.domain.entities.Book
+import com.example.domain.repository.Resource
 import com.example.domain.usecases.LoadBooksUseCase
 import com.example.domain.usecases.UpdateBooksAndCardsUseCase
 import com.example.domain.usecases.UploadPdfFileUseCase
@@ -31,8 +32,18 @@ class BooksViewModel @Inject constructor(
             updateBooksAndCardsUseCase()
             _state.value = ScreenState.Loading
             loadBooksUseCase()
-                .collect { list ->
-                    _state.value = ScreenState.Loaded(list)
+                .collect { resource ->
+                    when(resource){
+                        is Resource.Error -> {
+                            _state.value = ScreenState.Error(resource.message)
+                        }
+                        Resource.Loading -> {
+                            _state.value = ScreenState.Loading
+                        }
+                        is Resource.Success<List<Book>> -> {
+                            _state.value = ScreenState.Loaded(resource.data)
+                        }
+                    }
                 }
         }
     }
@@ -59,7 +70,7 @@ class BooksViewModel @Inject constructor(
 
         data object Loading : ScreenState
 
-
+        data class Error(val message: String) : ScreenState
 
         data class Loaded(val books: List<Book>) : ScreenState
     }

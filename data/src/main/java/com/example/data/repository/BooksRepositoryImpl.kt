@@ -24,7 +24,9 @@ import com.example.domain.entities.Book
 import com.example.domain.entities.Card
 import com.example.domain.entities.Compilation
 import com.example.domain.repository.BooksRepository
+import com.example.domain.repository.Resource
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import retrofit2.HttpException
 import java.io.IOException
@@ -39,13 +41,25 @@ class BooksRepositoryImpl @Inject constructor(
     private val dao: BooksDao,
     private val workManager: WorkManager
 ) : BooksRepository {
-    override fun getBooks(): Flow<List<Book>> {
+    override fun getBooks(): Flow<Resource<List<Book>>> {
 
-        return dao.getAllBooks().map { list ->
-            list.map {
-                it.toBook()
+        return flow {
+            emit(Resource.Loading)
+            try {
+                val data = dao.getAllBooks().map { list ->
+                    list.map {
+                        it.toBook()
+                    }
+                }
+                data.collect {
+                    emit(Resource.Success(it))
+                }
+            } catch (e: Exception) {
+                emit(Resource.Error(e.message ?: "got empty message", e))
             }
         }
+
+
     }
 
     override suspend fun addCardToFavourites(cardId: String) {
@@ -96,11 +110,22 @@ class BooksRepositoryImpl @Inject constructor(
         dao.insertCompilation(compilation.toCompilationEntity())
     }
 
-    override fun getFavouriteCards(): Flow<List<Card>> {
-        return dao.getFavouriteCards().map { list ->
-            list.map {
-                it.toCard()
+    override fun getFavouriteCards(): Flow<Resource<List<Card>>> {
+        return flow {
+            emit(Resource.Loading)
+            try {
+                val data = dao.getFavouriteCards().map { list ->
+                    list.map {
+                        it.toCard()
+                    }
+                }
+                data.collect {
+                    emit(Resource.Success(it))
+                }
+            }catch (e: Exception){
+                emit(Resource.Error(e.message ?: "empty message", e))
             }
+
         }
     }
 
@@ -112,10 +137,22 @@ class BooksRepositoryImpl @Inject constructor(
         }
     }
 
-    override fun getCardsOfBook(bookId: String): Flow<List<Card>> {
-        return dao.getCardsOfBook(bookId).map { list ->
-            list.map {
-                it.toCard()
+    override fun getCardsOfBook(bookId: String): Flow<Resource<List<Card>>> {
+        return flow{
+            emit(Resource.Loading)
+            try {
+                val data = dao.getCardsOfBook(bookId).map { list ->
+                    list.map {
+                        it.toCard()
+                    }
+                }
+                data.collect {
+                    emit(Resource.Success(it))
+                }
+            }catch (
+                e: Exception
+            ){
+                emit(Resource.Error(e.message ?: "got empty message", e))
             }
         }
     }
