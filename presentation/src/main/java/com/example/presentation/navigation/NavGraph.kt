@@ -83,7 +83,7 @@ fun BottomBar(
 private val items: List<NavigationItem> = listOf(
     NavigationItem(Screen.MainScreen.route, R.drawable.group_share),
     NavigationItem(Screen.Books.route, R.drawable.book),
-    NavigationItem(Screen.Saved.route, R.drawable.bookmark_saved),
+    NavigationItem(Screen.Saved.route, R.drawable.ic_bottom_favs),
     NavigationItem(Screen.Profile.route, R.drawable.user),
 )
 
