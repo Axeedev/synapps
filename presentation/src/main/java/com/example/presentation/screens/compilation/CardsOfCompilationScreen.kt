@@ -21,6 +21,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.example.presentation.R
 import com.example.presentation.screens.favourites.AllCards
 import com.example.presentation.screens.favourites.FavouritesViewModel
+import com.example.presentation.screens.favourites.FavouritesViewModel.FavouritesCommand.*
 import com.example.presentation.screens.favourites.OpenReason
 
 
@@ -57,7 +58,7 @@ fun CardsOfCompilationScreen(
                             modifier = Modifier
                                 .padding(start = 16.dp)
                                 .clip(CircleShape)
-                                .clickable{
+                                .clickable {
                                     onBackClick.invoke()
                                 },
                             painter = painterResource(R.drawable.arrow_back_ios_new_24px),
@@ -71,17 +72,18 @@ fun CardsOfCompilationScreen(
                     query = currentState.queryCards,
                     onQueryChange = {
                         viewModel.processCommand(
-                            FavouritesViewModel.FavouritesCommand.InputQuerySearchCards(it))
+                            InputQuerySearchCards(it)
+                        )
                     },
                     filterTypes = currentState.filterTypes,
                     onTypeClick = {
                         viewModel.processCommand(
-                            FavouritesViewModel.FavouritesCommand.ToggleType(it)
+                            ToggleType(it)
                         )
                     },
                     favouriteCards = currentState.cards,
                     onDeleteCardClicked = {
-                        viewModel.processCommand(FavouritesViewModel.FavouritesCommand.RemoveFromFavourites(it.id))
+                        viewModel.processCommand(RemoveFromFavourites(it.id))
                     },
                     paddingValues = paddingValues,
                 )
@@ -92,6 +94,10 @@ fun CardsOfCompilationScreen(
         FavouritesViewModel.FavouritesScreenState.Loading -> {
 
 
+        }
+
+        is FavouritesViewModel.FavouritesScreenState.Error -> {
+            
         }
     }
 }

@@ -34,7 +34,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.collections.toMutableMap
 
 
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
@@ -64,23 +63,80 @@ class FavouritesViewModel @AssistedInject constructor(
 
 
     init {
-        if (openReason is OpenReason.OpenCardsOfCompilation){
+        if (openReason is OpenReason.OpenCardsOfCompilation) {
             viewModelScope.launch {
                 val compilation = getCompilationByIdUseCase(openReason.id)
-                _state.update {previous ->
-                    if (previous is FavouritesScreenState.Loaded){
-                        previous.copy(title=compilation.name)
-                    }else FavouritesScreenState.Loaded(title = compilation.name)
+                _state.update { previous ->
+                    if (previous is FavouritesScreenState.Loaded) {
+                        previous.copy(title = compilation.name)
+                    } else FavouritesScreenState.Loaded(title = compilation.name)
                 }
             }
         }
-        subscribeQueryAndTypes()
-        subscribeSelectedTypes()
+        subscribeFavouriteCards()
         subscribeCompilations()
     }
-    suspend fun subscribe(){
 
+    private fun subscribeCompilations() {
+        _queryCompilations
+            .onEach {query ->
+                _state.update {previous ->
+                    if (previous is FavouritesScreenState.Loaded){
+                        previous.copy(queryCompilations = query)
+                    }else previous
+                }
+            }
+            .debounce(300)
+            .flatMapLatest {query ->
+                if(query.isEmpty()){
+                    getAllCompilationsUseCase()
+                }else{
+                    searchCompilationUseCase(query)
+                }
+            }.onEach { list ->
+                _state.update {prev ->
+                    if (prev is FavouritesScreenState.Loaded){
+                        prev.copy(compilations = list)
+                    }else prev
+                }
+            }.launchIn(viewModelScope)
+    }
 
+    private fun subscribeFavouriteCards() {
+        val selectedTypesFlow = _state
+            .filterIsInstance<FavouritesScreenState.Loaded>()
+            .debounce(300)
+            .map {
+                it.selectedTypes.map { type ->
+                    type.type
+                }
+            }.distinctUntilChanged()
+        combine(
+            _queryCards,
+            selectedTypesFlow,
+            ) { query, types ->
+            query to types
+        }.flatMapLatest { (query, types) ->
+            Log.d("subscribe", query)
+            when (openReason) {
+                is OpenReason.OpenCardsOfCompilation -> {
+                    getCardsOfCompilationUseCase(openReason.id)
+                }
+
+                OpenReason.OpenFavourites -> {
+                    getCardsByQueryAndTopicsUseCase(query, types)
+                }
+            }
+        }.onEach { cards ->
+            _state.update { previous ->
+                if (previous is FavouritesScreenState.Loaded) {
+                    previous.copy(cards = cards)
+                } else {
+                    FavouritesScreenState.Loaded(cards = cards, compilations = emptyList())
+                }
+
+            }
+        }.launchIn(viewModelScope)
     }
 
 
@@ -108,6 +164,7 @@ class FavouritesViewModel @AssistedInject constructor(
 
                 }
             }
+
             is FavouritesCommand.InputQuerySearchCompilations -> {
                 _queryCompilations.value = command.query
             }
@@ -183,34 +240,6 @@ class FavouritesViewModel @AssistedInject constructor(
                     }
                 }
             }.launchIn(viewModelScope)
-    }
-
-    private fun subscribeCompilations() {
-        _queryCompilations.onEach { query ->
-            _state.update { prev ->
-                if (prev is FavouritesScreenState.Loaded) {
-                    prev.copy(queryCompilations = query)
-                } else prev
-            }
-        }
-            .debounce(300)
-            .flatMapLatest { query ->
-                if (query.isEmpty()) {
-                    getAllCompilationsUseCase()
-                } else {
-                    searchCompilationUseCase(query)
-                }
-            }
-            .onEach { compilations ->
-                _state.update { previous ->
-                    if (previous is FavouritesScreenState.Loaded) {
-                        previous.copy(compilations = compilations)
-                    } else {
-                        FavouritesScreenState.Loaded(compilations = compilations)
-                    }
-                }
-            }
-            .launchIn(viewModelScope)
     }
 
 

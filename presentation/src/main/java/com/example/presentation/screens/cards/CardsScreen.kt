@@ -83,6 +83,8 @@ import com.example.domain.entities.Type
 import com.example.presentation.R
 import com.example.presentation.navigation.Screen
 import com.example.presentation.other_icons.CustomIcons
+import com.example.presentation.screens.cards.CardsViewModel.CardsScreenCommand.*
+import com.example.presentation.screens.cards.CardsViewModel.SwipeDirection.*
 import com.example.presentation.screens.favourites.SearchField
 import com.example.presentation.utils.toFirstUppercase
 import com.spartapps.swipeablecards.state.SwipeableCardsState
@@ -195,8 +197,8 @@ fun CardsScreen(
                         cards = currentState.cards,
                         onSwipeRight = { card, direction, index ->
                             viewModel.processCommand(
-                                CardsViewModel.CardsScreenCommand.SwipeCard(
-                                    CardsViewModel.SwipeDirection.SwipeRight(card, index)
+                                SwipeCard(
+                                    SwipeRight(card, index)
                                 )
                             )
                         },
@@ -207,8 +209,8 @@ fun CardsScreen(
                         },
                         onSwipeLeft = {index ->
                             viewModel.processCommand(
-                                CardsViewModel.CardsScreenCommand.SwipeCard(
-                                    CardsViewModel.SwipeDirection.SwipeLeft(index)
+                                SwipeCard(
+                                    SwipeLeft(index)
                                 )
                             )
                         }
@@ -251,7 +253,7 @@ fun CardsScreen(
                                         },
                                         onCheckedChange = {
                                             viewModel.processCommand(
-                                                CardsViewModel.CardsScreenCommand.ToggleCompilation(
+                                                ToggleCompilation(
                                                     it
                                                 )
                                             )
@@ -259,7 +261,7 @@ fun CardsScreen(
                                         isButtonEnabled = currentState.isSaveCardButtonEnabled,
                                         onSaveButtonClick = {
                                             viewModel.processCommand(
-                                                CardsViewModel.CardsScreenCommand.ClickSaveButton(
+                                                ClickSaveButton(
                                                     cardId = currentState.cards[currentState.currentCardIndex-1].id
                                                 )
                                             )
@@ -281,11 +283,11 @@ fun CardsScreen(
                                     CreateCompilationScreen(
                                         isButtonEnabled = currentState.isCreateCompilationButtonEnabled,
                                         onNameTyping = {
-                                            viewModel.processCommand(CardsViewModel.CardsScreenCommand.InputCompilationName(it))
+                                            viewModel.processCommand(InputCompilationName(it))
                                         },
                                         onSaveClicked = { name ->
                                             viewModel.processCommand(
-                                                CardsViewModel.CardsScreenCommand.CreateCompilation(
+                                                CreateCompilation(
                                                     name
                                                 )
                                             )
@@ -313,6 +315,11 @@ fun CardsScreen(
                     color = MaterialTheme.colorScheme.onBackground
                 )
             }
+        }
+
+        is CardsViewModel.ScreenState.Error -> {
+
+
         }
     }
 }

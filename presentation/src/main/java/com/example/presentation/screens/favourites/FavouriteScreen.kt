@@ -2,6 +2,7 @@
 
 package com.example.presentation.screens.favourites
 
+import android.util.Log
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -72,6 +73,7 @@ import com.example.domain.entities.Type
 import com.example.presentation.R
 import com.example.presentation.navigation.FavouritesScreen
 import com.example.presentation.navigation.FavouritesTabs
+import com.example.presentation.screens.favourites.FavouritesViewModel.FavouritesCommand.*
 import com.example.presentation.utils.toFirstUppercase
 import com.example.presentation.utils.toReadableCardFormat
 
@@ -87,8 +89,7 @@ fun FavouritesScreen(
     onCompilationClick: (Int) -> Unit
 ) {
     val state by viewModel.state.collectAsState()
-    val currentState = state
-    when (currentState) {
+    when (val currentState = state) {
         FavouritesViewModel.FavouritesScreenState.Initial -> {
 
         }
@@ -165,7 +166,7 @@ fun FavouritesScreen(
                     value = currentState.queryCompilations,
                     onValueChange = {
                         viewModel.processCommand(
-                            FavouritesViewModel.FavouritesCommand.InputQuerySearchCompilations(
+                            InputQuerySearchCompilations(
                                 it
                             )
                         )
@@ -177,7 +178,7 @@ fun FavouritesScreen(
                     query = currentState.queryCards,
                     onQueryChange = {
                         viewModel.processCommand(
-                            FavouritesViewModel.FavouritesCommand.InputQuerySearchCards(
+                            InputQuerySearchCards(
                                 it
                             )
                         )
@@ -185,7 +186,7 @@ fun FavouritesScreen(
                     filterTypes = currentState.filterTypes,
                     onTypeClick = {
                         viewModel.processCommand(
-                            FavouritesViewModel.FavouritesCommand.ToggleType(
+                            ToggleType(
                                 it
                             )
                         )
@@ -194,7 +195,7 @@ fun FavouritesScreen(
                     favoriteCards = currentState.cards,
                     onDeleteCardClicked = {
                         viewModel.processCommand(
-                            FavouritesViewModel.FavouritesCommand.RemoveFromFavourites(
+                            RemoveFromFavourites(
                                 it.id
                             )
                         )
@@ -215,6 +216,8 @@ fun FavouritesScreen(
                 )
             }
         }
+
+        is FavouritesViewModel.FavouritesScreenState.Error -> TODO()
     }
 }
 
@@ -455,6 +458,8 @@ fun AllCards(
     onDeleteCardClicked: (Card) -> Unit,
     paddingValues: PaddingValues
 ) {
+    var s by remember { mutableStateOf(query) }
+    Log.d("subscribe in fun", s )
     LazyColumn(
         modifier = modifier.padding(start = 16.dp, end = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -466,10 +471,11 @@ fun AllCards(
                     .fillMaxWidth()
                     .padding(horizontal = 4.dp)
                     .clip(RoundedCornerShape(10.dp)),
-                value = query,
+                value = s,
                 label = "Search"
             ) {
-                onQueryChange.invoke(it)
+                s = it
+                onQueryChange.invoke(s)
             }
         }
         item {
