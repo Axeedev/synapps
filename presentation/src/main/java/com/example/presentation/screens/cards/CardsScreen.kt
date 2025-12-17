@@ -87,6 +87,7 @@ import com.example.presentation.screens.cards.CardsViewModel.CardsScreenCommand.
 import com.example.presentation.screens.cards.CardsViewModel.SwipeDirection.*
 import com.example.presentation.screens.favourites.SearchField
 import com.example.presentation.utils.toFirstUppercase
+import com.example.presentation.utils.toReadableCardFormat
 import com.spartapps.swipeablecards.state.SwipeableCardsState
 import com.spartapps.swipeablecards.state.rememberSwipeableCardsState
 import com.spartapps.swipeablecards.ui.SwipeableCardDirection
@@ -368,16 +369,13 @@ fun TestCard(
                 )
             }
             Spacer(modifier = Modifier.size(16.dp))
-//            card.context.toReadableCardFormat(33).forEach {
-//                Text(
-//                    text = it,
-//                    fontSize = 20.sp
-//                )
-//            }
-
-            repeat(8){
-                Text("Very long text")
+            card.context.toReadableCardFormat(33).forEach {
+                Text(
+                    text = it,
+                    fontSize = 20.sp
+                )
             }
+
             Spacer(modifier = Modifier.size(16.dp))
             Text(
                 text = "© ${card.author}",

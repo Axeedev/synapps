@@ -19,13 +19,14 @@ class UploadFileWorker @AssistedInject constructor(
     @Assisted private val context: Context,
     @Assisted workerParameters: WorkerParameters,
     private val apiService: ApiService,
-    private val notificationsHelper: NotificationsHelper
 
 ) : CoroutineWorker(context, workerParameters) {
 
     override suspend fun doWork(): Result {
         val uriString = inputData.getString(PDF_URI_KEY) ?: return Result.failure()
         val uri = uriString.toUri()
+
+        Log.d("worker: uri:", uriString)
 
         return try {
             val parts = mutableListOf<MultipartBody.Part>()
@@ -43,11 +44,13 @@ class UploadFileWorker @AssistedInject constructor(
                 parts.add(filePart)
             }
 
-            val response = apiService.uploadFile(parts)
+            val response = try {
+                apiService.uploadFile(parts)
+            } catch (e: Exception) {
+                Log.d("UploadFileWorker", "Response: $e")
+            }
 
             Log.d("UploadFileWorker", "Response: $response")
-            notificationsHelper.showNewCardsNotification(listOf())
-
             Result.success()
         } catch (e: Exception) {
             Log.e("UploadFileWorker", "Upload failed", e)

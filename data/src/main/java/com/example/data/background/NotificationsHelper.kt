@@ -1,5 +1,6 @@
 package com.example.data.background
 
+import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import androidx.core.content.getSystemService
@@ -14,17 +15,17 @@ class NotificationsHelper @Inject constructor(
     private val notificationManager = context.getSystemService<NotificationManager>()
 
     init {
-        createNotificationChannel()
+//        createNotificationChannel()
     }
 
-    private fun createNotificationChannel() {
+//    private fun createNotificationChannel() {
 //        val notificationChannel = NotificationChannel(
 //            CHANNEL_NEW_CARDS_ID,
-//            context.getString(R.string.new_cards),
-//            NotificationManager.IMPORTANCE_DEFAULT
+////            context.getString(R.string.new_cards),
+////            NotificationManager.IMPORTANCE_DEFAULT
 //        )
 //        notificationManager?.createNotificationChannel(notificationChannel)
-    }
+//    }
 
     fun showNewCardsNotification(cards: List<Card>){
 //        val intent = Intent(context, MainActivity::class.java).apply {

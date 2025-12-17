@@ -1,7 +1,8 @@
-package com.example.synapps.di
+package com.example.data.di
 
 import android.content.Context
 import androidx.room.Room
+import androidx.work.WorkManager
 import com.example.data.local.BooksDao
 import com.example.data.local.BooksDatabase
 import com.example.data.remote.ApiService
@@ -42,7 +43,7 @@ interface DataModule {
         @Provides
         fun provideDatabase(@ApplicationContext context: Context): BooksDatabase {
             return Room.databaseBuilder(
-                name = BooksDatabase.Companion.DATABASE_NAME ,
+                name = BooksDatabase.DATABASE_NAME ,
                 context = context,
                 klass = BooksDatabase::class.java
             ).fallbackToDestructiveMigration(dropAllTables = true)
@@ -54,7 +55,6 @@ interface DataModule {
         fun provideBooksDao(database: BooksDatabase) : BooksDao {
             return database.dao()
         }
-
 
         @Provides
         @Singleton
@@ -75,6 +75,14 @@ interface DataModule {
         @Provides
         fun provideApiService(retrofit: Retrofit): ApiService {
             return retrofit.create(ApiService::class.java)
+        }
+
+        @Singleton
+        @Provides
+        fun provideWorkManager(
+            @ApplicationContext context: Context
+        ): WorkManager {
+            return WorkManager.getInstance(context)
         }
     }
 }

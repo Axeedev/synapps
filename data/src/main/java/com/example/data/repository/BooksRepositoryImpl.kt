@@ -58,8 +58,6 @@ class BooksRepositoryImpl @Inject constructor(
                 emit(Resource.Error(e.message ?: "got empty message", e))
             }
         }
-
-
     }
 
     override suspend fun addCardToFavourites(cardId: String) {
@@ -259,6 +257,8 @@ class BooksRepositoryImpl @Inject constructor(
                 )
             )
             .build()
+        Log.d("Books after", uri)
+        Log.d("Books af", workManager.toString())
         workManager.enqueueUniqueWork(
             uniqueWorkName = "Upload file",
             existingWorkPolicy = ExistingWorkPolicy.KEEP,
