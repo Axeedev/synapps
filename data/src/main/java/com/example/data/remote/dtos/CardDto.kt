@@ -8,12 +8,8 @@ import kotlinx.serialization.Serializable
 data class CardDto(
     @SerialName("id")
     val id: String,
-    @SerialName("type")
-    val type: String,
-    @SerialName("context")
-    val context: String,
-    @SerialName("references")
-    val references: ReferenceDto,
+    @SerialName("content")
+    val content: String?,
     @SerialName("tags")
     val tags: List<TagDto>
 )

@@ -14,7 +14,7 @@ import com.example.data.local.dbmodels.CompilationEntity
         CompilationEntity::class,
         CardCompilationCrossRef::class
     ],
-    version = 12
+    version = 13
 )
 abstract class BooksDatabase : RoomDatabase() {
 

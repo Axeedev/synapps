@@ -3,6 +3,7 @@ package com.example.data.local
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy.Companion.IGNORE
+import androidx.room.OnConflictStrategy.Companion.REPLACE
 import androidx.room.Query
 import com.example.data.local.dbmodels.BookEntity
 import com.example.data.local.dbmodels.CardCompilationCrossRef
@@ -33,6 +34,9 @@ interface BooksDao {
     @Insert(onConflict = IGNORE)
     suspend fun insertBooks(books: List<BookEntity>)
 
+    @Insert(onConflict = REPLACE)
+    suspend fun insertBook(bookEntity: BookEntity)
+
     @Query("SELECT * FROM books")
     fun getAllBooks() : Flow<List<BookEntity>>
 
@@ -55,10 +59,9 @@ interface BooksDao {
         SELECT cards.*, books.title, books.authors 
         FROM cards 
         INNER JOIN books on cards.bookId == books.bookId
-        WHERE type in (:topics) 
         AND cards.isFavourite = 1
         """)
-    fun getFavouriteCardsByTopics(topics: List<String>): Flow<List<CardWithBookEntity>>
+    fun getFavouriteCardsByTopics(): Flow<List<CardWithBookEntity>>
 
     @Query("""
         SELECT cards.*, books.title, books.authors
@@ -67,7 +70,6 @@ interface BooksDao {
         WHERE isFavourite = 1 
         AND content LIKE '%'|| :query || '%' 
         OR authors LIKE '%' || :query || '%'
-        OR type LIKE '%' || :query || '%' 
         OR title LIKE '%' || :query || '%'
     """)
     fun searchFavouriteCards(query: String) : Flow<List<CardWithBookEntity>>
@@ -75,10 +77,10 @@ interface BooksDao {
     @Query("""
         SELECT cards.*, books.title, books.authors
         FROM cards JOIN books on cards.bookId == books.bookId
-        WHERE isFavourite = 1 AND type in (:topics) AND (content LIKE '%'|| :query || '%' OR authors LIKE '%' || :query || '%'
-        OR type LIKE '%' || :query || '%' OR title LIKE '%' || :query || '%')
+        WHERE isFavourite = 1 AND (content LIKE '%'|| :query || '%' OR authors LIKE '%' || :query || '%'
+        OR title LIKE '%' || :query || '%')
     """)
-    fun getFavouriteCardsByQueryAndTopics(query: String, topics: List<String>): Flow<List<CardWithBookEntity>>
+    fun getFavouriteCardsByQueryAndTopics(query: String): Flow<List<CardWithBookEntity>>
 
     @Query("SELECT * FROM compilations")
     fun getAllCompilations() : Flow<List<CompilationEntity>>
@@ -121,13 +123,12 @@ interface BooksDao {
             on cards.id = card_collection_cross_ref.cardId 
             INNER JOIN books on cards.bookId = books.bookId
             WHERE card_collection_cross_ref.compilationId = :compilationId
-            AND type in (:topics)
             AND content LIKE '%' ||:query||'%' 
             OR authors LIKE '%'||:query||'%'
             OR title LIKE '%'||:query||'%'
         """
     )
-    fun searchCompilationWithCardsByTopics(query: String, compilationId: Int, topics: List<String>) : Flow<List<CardWithBookEntity>>
+    fun searchCompilationWithCardsByTopics(query: String, compilationId: Int) : Flow<List<CardWithBookEntity>>
 
 
     @Query("SELECT * FROM compilations WHERE id = :id LIMIT 1")

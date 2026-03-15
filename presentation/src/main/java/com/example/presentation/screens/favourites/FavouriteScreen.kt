@@ -246,7 +246,7 @@ fun TestCard(
                     .padding(top = 20.dp)
                     .sizeIn(minHeight = 15.dp, minWidth = 8.dp)
                     .clip(RoundedCornerShape(topEnd = 16.dp, bottomEnd = 16.dp)),
-                type = card.type
+                type = Type.CONCEPT
             )
             Column(
                 modifier = Modifier
@@ -255,7 +255,7 @@ fun TestCard(
                     .weight(1f)
             ) {
                 Spacer(modifier = Modifier.size(16.dp))
-                card.context.toReadableCardFormat(33).forEach {
+                card.content.toReadableCardFormat(33).forEach {
                     Text(
                         text = it.trim(),
                         fontSize = 20.sp

@@ -7,9 +7,9 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class AuthorDto(
     @SerialName("id")
-    val id: String,
+    val id: String?,
     @SerialName("first_name")
-    val firstName: String,
+    val firstName: String?,
     @SerialName("last_name")
-    val lastName: String,
+    val lastName: String?,
 )

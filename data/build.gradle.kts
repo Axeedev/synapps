@@ -1,9 +1,10 @@
+
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.ksp)
     id("com.google.dagger.hilt.android")
-    kotlin("plugin.serialization") version "2.2.20"
+    kotlin("plugin.serialization") version "2.3.0"
 }
 
 android {
@@ -29,26 +30,25 @@ android {
         }
     }
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "11"
+    kotlin {
+        jvmToolchain(17)
     }
 }
 
 dependencies {
+    ksp(libs.androidx.hilt.compiler.v120)
     implementation(project(":domain"))
-
+    implementation(libs.logging.interceptor)
     implementation(libs.hilt.android)
     ksp(libs.hilt.android.compiler)
     implementation(libs.androidx.room.runtime)
     implementation(libs.javax.inject)
     implementation(libs.assisted.inject.annotations.dagger2)
-
     implementation(libs.androidx.hilt.work)
     implementation(libs.hilt.android)
-    ksp(libs.androidx.hilt.compiler)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.javax.inject)
     implementation(libs.androidx.room.ktx)

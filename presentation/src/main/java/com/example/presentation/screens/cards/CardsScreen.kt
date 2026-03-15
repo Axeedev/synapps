@@ -346,30 +346,18 @@ fun TestCard(
             Card(
                 shape = RoundedCornerShape(40.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = when (card.type) {
-                        Type.THESIS -> {
-                            Color(0XFF708DEE)
-                        }
-
-                        Type.CONCEPT -> {
-                            Color(0xFFB784C6)
-                        }
-
-                        Type.IDEA -> {
-                            Color(0XFFE6A63F)
-                        }
-                    }
+                    containerColor = Color.Cyan
                 )
             ) {
                 Text(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                    text = card.type.type.toFirstUppercase(),
+                    text = "type",
                     color = MaterialTheme.colorScheme.background,
                     fontSize = 12.sp
                 )
             }
             Spacer(modifier = Modifier.size(16.dp))
-            card.context.toReadableCardFormat(33).forEach {
+            card.content.toReadableCardFormat(33).forEach {
                 Text(
                     text = it,
                     fontSize = 20.sp

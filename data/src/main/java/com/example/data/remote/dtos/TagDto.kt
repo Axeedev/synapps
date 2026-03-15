@@ -7,11 +7,11 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class TagDto(
     @SerialName("id")
-    val id: String,
+    val id: String?,
     @SerialName("type")
-    val type: String,
+    val type: String?,
     @SerialName("name")
-    val name: String,
+    val name: String?,
     @SerialName("description")
-    val description: String
+    val description: String?
 )

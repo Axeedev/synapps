@@ -8,6 +8,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.navigation.compose.rememberNavController
 import androidx.work.Configuration
+import androidx.work.WorkManager
 import com.example.presentation.navigation.RootNavHost
 import com.example.presentation.ui.theme.SynappsTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -30,13 +31,11 @@ class MyApp : Application(), Configuration.Provider{
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             SynappsTheme {
-
                 RootNavHost(rememberNavController())
             }
         }

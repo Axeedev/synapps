@@ -122,9 +122,7 @@ fun BooksScreen(
             }
         }
 
-        is BooksViewModel.ScreenState.Error -> {
-
-        }
+        is BooksViewModel.ScreenState.Error -> {}
     }
 }
 

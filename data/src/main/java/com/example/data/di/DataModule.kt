@@ -6,8 +6,6 @@ import androidx.work.WorkManager
 import com.example.data.local.BooksDao
 import com.example.data.local.BooksDatabase
 import com.example.data.remote.ApiService
-import com.example.domain.repository.BooksRepository
-import com.example.domain.usecases.LoadBooksUseCase
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -15,9 +13,12 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Converter
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
+import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
 
 @Module
@@ -34,11 +35,6 @@ interface DataModule {
             coerceInputValues = true
             ignoreUnknownKeys = true
         }
-
-        @Singleton
-        @Provides
-        fun provideUseCase(repository: BooksRepository) = LoadBooksUseCase(repository)
-
         @Singleton
         @Provides
         fun provideDatabase(@ApplicationContext context: Context): BooksDatabase {
@@ -64,12 +60,31 @@ interface DataModule {
 
         @Provides
         @Singleton
-        fun provideRetrofit(converter: Converter.Factory): Retrofit {
+        fun provideRetrofit(
+            converter: Converter.Factory,
+            client: OkHttpClient
+        ): Retrofit {
             return Retrofit.Builder()
                 .baseUrl(BASE_URL)
+                .client(client)
                 .addConverterFactory(converter)
                 .build()
         }
+
+        @Provides
+        @Singleton
+        fun provideInterceptor() = HttpLoggingInterceptor().apply {
+            level = HttpLoggingInterceptor.Level.BODY
+        }
+
+        @Singleton
+        @Provides
+        fun provideClient(
+            interceptor: HttpLoggingInterceptor
+        ) = OkHttpClient.Builder()
+            .readTimeout(360, TimeUnit.SECONDS)
+            .addInterceptor(interceptor)
+            .build()
 
         @Singleton
         @Provides

@@ -5,7 +5,11 @@ import android.util.Log
 import androidx.core.net.toUri
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import androidx.work.workDataOf
 import com.example.data.remote.ApiService
 import com.example.data.repository.BooksRepositoryImpl.Companion.PDF_URI_KEY
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
@@ -16,11 +20,12 @@ import okhttp3.RequestBody.Companion.toRequestBody
 
 @HiltWorker
 class UploadFileWorker @AssistedInject constructor(
-    @Assisted private val context: Context,
+    @Assisted private val appContext: Context,
     @Assisted workerParameters: WorkerParameters,
     private val apiService: ApiService,
+    private val workManager: WorkManager
 
-) : CoroutineWorker(context, workerParameters) {
+) : CoroutineWorker(appContext, workerParameters) {
 
     override suspend fun doWork(): Result {
         val uriString = inputData.getString(PDF_URI_KEY) ?: return Result.failure()
@@ -31,7 +36,7 @@ class UploadFileWorker @AssistedInject constructor(
         return try {
             val parts = mutableListOf<MultipartBody.Part>()
 
-            context.contentResolver.openInputStream(uri).use { inputStream ->
+            appContext.contentResolver.openInputStream(uri).use { inputStream ->
                 val bytes = inputStream?.readBytes() ?: return Result.failure()
 
                 val requestBody = bytes.toRequestBody("application/pdf".toMediaTypeOrNull())
@@ -44,14 +49,41 @@ class UploadFileWorker @AssistedInject constructor(
                 parts.add(filePart)
             }
 
-            val response = try {
-                apiService.uploadFile(parts)
+            try {
+                val response = apiService.uploadFile(parts)
+                if (response.isSuccessful) {
+                    Log.d("UploadFileWorker", "Response: $response")
+                    val responseBody = response.body() ?: return Result.failure()
+
+                    responseBody.let { response ->
+                        val bookId = response.files.first().id
+
+                        val workData = workDataOf(ExtractCardFromBookWorker.BOOK_ID to bookId)
+
+                        val workRequest = OneTimeWorkRequestBuilder<ExtractCardFromBookWorker>()
+                            .setInputData(workData)
+                            .build()
+
+                        workManager.enqueueUniqueWork(
+                            uniqueWorkName = "extract cards",
+                            existingWorkPolicy = ExistingWorkPolicy.REPLACE,
+                            workRequest
+                        )
+
+                        Result.success()
+                    }
+
+                    Result.failure()
+
+
+                } else Result.failure()
+
             } catch (e: Exception) {
                 Log.d("UploadFileWorker", "Response: $e")
+
+                Result.failure()
             }
 
-            Log.d("UploadFileWorker", "Response: $response")
-            Result.success()
         } catch (e: Exception) {
             Log.e("UploadFileWorker", "Upload failed", e)
             Result.failure()

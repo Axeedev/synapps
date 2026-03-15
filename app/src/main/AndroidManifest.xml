@@ -9,7 +9,7 @@
 
         android:networkSecurityConfig="@xml/security_config"
         android:usesCleartextTraffic="true"
-        android:name=".MyApp"
+        android:name="com.example.synapps.MyApp"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -19,7 +19,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Synapps">
         <activity
-            android:name=".MainActivity"
+            android:name="com.example.synapps.MainActivity"
             android:exported="true"
             android:theme="@style/Theme.Synapps">
             <intent-filter>
@@ -30,7 +30,13 @@
         <provider
             android:name="androidx.startup.InitializationProvider"
             android:authorities="${applicationId}.androidx-startup"
-            tools:node="remove">
+            android:exported="false"
+            tools:node="merge">
+
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
         </provider>
     </application>
 

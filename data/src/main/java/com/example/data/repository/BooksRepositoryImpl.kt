@@ -4,6 +4,7 @@ import android.database.sqlite.SQLiteException
 import android.util.Log
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkManager
 import androidx.work.workDataOf
 import com.example.data.background.UploadFileWorker
@@ -128,7 +129,7 @@ class BooksRepositoryImpl @Inject constructor(
     }
 
     override fun getCardsByTopics(topics: List<String>): Flow<List<Card>> {
-        return dao.getFavouriteCardsByTopics(topics).map { list ->
+        return dao.getFavouriteCardsByTopics().map { list ->
             list.map {
                 it.toCard()
             }
@@ -157,12 +158,6 @@ class BooksRepositoryImpl @Inject constructor(
 
     private suspend fun loadBookWithCards() {
         try {
-            val response = api.getBooksWithCards()
-            val cards = getMappedCards(response)
-            val booksResponse = api.getBooks()
-            val books = getMappedBooks(booksResponse)
-            dao.insertBooks(books)
-            dao.insertCards(cards)
         }
         catch (e: IOException){
             when(e){
@@ -208,7 +203,6 @@ class BooksRepositoryImpl @Inject constructor(
                 }
             }
         }
-
     }
 
     override suspend fun getBookById(bookId: String): Book {
@@ -241,7 +235,7 @@ class BooksRepositoryImpl @Inject constructor(
         query: String,
         topics: List<String>
     ): Flow<List<Card>> {
-        return dao.getFavouriteCardsByQueryAndTopics(query, topics).map {list ->
+        return dao.getFavouriteCardsByQueryAndTopics(query).map {list ->
             list.map {
                 it.toCard()
             }
@@ -251,19 +245,20 @@ class BooksRepositoryImpl @Inject constructor(
     override suspend fun uploadPdfFile(uri: String) {
         Log.d("Books", uri)
         val request = OneTimeWorkRequestBuilder<UploadFileWorker>()
+            .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
             .setInputData(
                 workDataOf(
                     PDF_URI_KEY to uri
                 )
             )
             .build()
-        Log.d("Books after", uri)
         Log.d("Books af", workManager.toString())
         workManager.enqueueUniqueWork(
             uniqueWorkName = "Upload file",
-            existingWorkPolicy = ExistingWorkPolicy.KEEP,
+            existingWorkPolicy = ExistingWorkPolicy.REPLACE,
             request = request
         )
+        Log.d("uploadPdfFile", "enqueued")
     }
 
     override fun searchCompilations(query: String): Flow<List<Compilation>> {
@@ -311,7 +306,7 @@ class BooksRepositoryImpl @Inject constructor(
         topics: List<String>,
         compilationId: Int
     ) : Flow<List<Card>>{
-        return dao.searchCompilationWithCardsByTopics(query, compilationId, topics).map {
+        return dao.searchCompilationWithCardsByTopics(query, compilationId).map {
             it.map {
                 it.toCard()
             }

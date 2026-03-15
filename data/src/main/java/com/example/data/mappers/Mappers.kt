@@ -20,29 +20,29 @@ import com.example.domain.entities.Reference
 import com.example.domain.entities.Tag
 import com.example.domain.entities.Type
 
-fun AuthorDto.toAuthor() = Author(
-    id = id,
-    firstName = firstName,
-    lastName = lastName
-)
-fun GenreDto.toGenre() = Genre(
-    id = id,
-    name = name,
-    description = description
-)
-
-
-fun ReferenceDto.toReference() = Reference(
-    pages = pages,
-    originalTexts = originalTexts,
-)
-
-fun TagDto.toTag() = Tag(
-    id = id,
-    type = type,
-    name = name,
-    description = description
-)
+//fun AuthorDto.toAuthor() = Author(
+//    id = id,
+//    firstName = firstName,
+//    lastName = lastName
+//)
+//fun GenreDto.toGenre() = Genre(
+//    id = id,
+//    name = name,
+//    description = description
+//)
+//
+//
+//fun ReferenceDto.toReference() = Reference(
+//    pages = pages,
+//    originalTexts = originalTexts,
+//)
+//
+//fun TagDto.toTag() = Tag(
+//    id = id,
+//    type = type,
+//    name = name,
+//    description = description
+//)
 
 fun BookDto.toBookEntity() = BookEntity(
     bookId = id,
@@ -65,8 +65,7 @@ fun BookEntity.toBook() = Book(
 )
 fun CardWithBookEntity.toCard() = Card(
     id = card.id,
-    type = Type.valueOf(card.type.uppercase()),
-    context = card.content,
+    content = card.content,
     references = Reference(listOf(), listOf()),
     isFavourite = card.isFavourite,
     bookTitle = title,
@@ -75,8 +74,7 @@ fun CardWithBookEntity.toCard() = Card(
 fun CardDto.toEntity(bookId: String) = CardEntity(
     id = id,
     bookId = bookId,
-    type = type,
-    content = context
+    content = content ?: "null content"
 )
 
 fun Compilation.toCompilationEntity() = CompilationEntity(0, name)
@@ -85,8 +83,7 @@ fun CompilationEntity.toCompilation() = Compilation(id, name,0)
 
 fun CardEntity.toCard() = Card(
     id = id,
-    type = Type.valueOf(type.uppercase()),
-    context = content,
+    content = content,
     bookTitle = "",
     author = "",
     references = Reference(listOf(), listOf()) ,

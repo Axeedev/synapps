@@ -19,7 +19,6 @@ import androidx.room.PrimaryKey
 data class CardEntity(
     @PrimaryKey val id: String,
     val bookId: String,
-    val type: String,
     val content: String,
     val isFavourite: Boolean = false
 )
