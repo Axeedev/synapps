@@ -206,15 +206,7 @@ class CardsViewModel @AssistedInject constructor(
             val currentCardIndex: Int = 0,
             val listCompilations: List<Compilation>,
             val createCompilationQuery: String = "",
-            val book: Book = Book(
-                id = "",
-                title = "Book title",
-                editionNumber = 0,
-                year = 0,
-                publisher = "",
-                authors = "",
-                genres = ""
-            ),
+            val book: Book
         ) : ScreenState {
             val size = cards.size
             val selectedCompilations

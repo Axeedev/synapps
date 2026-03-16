@@ -125,7 +125,7 @@ fun RootNavHost(navController: NavHostController) {
             arguments = listOf(navArgument("id") { type = NavType.IntType })
         ) {
             CardsOfCompilationScreen(
-                compilationId = it.arguments?.getInt("id")?.toInt() ?: 0,
+                compilationId = it.arguments?.getInt("id")?: 0,
                 paddingValues = PaddingValues()
             ) {
                 navController.popBackStack()
@@ -158,7 +158,6 @@ fun MainNavigation(rootNavController: NavHostController) {
                 BooksScreen(
                     modifier = Modifier.padding(
                         PaddingValues(
-                            top = paddingValues.calculateBottomPadding(),
                             bottom = paddingValues.calculateBottomPadding()
                         )
                     ),

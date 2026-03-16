@@ -28,6 +28,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
 import com.example.domain.entities.Book
 import com.example.presentation.other_icons.CustomIcons
 import com.example.presentation.utils.toBookTitle
@@ -57,19 +58,19 @@ fun CardBook(
                     .size(width = 72.dp, height = 104.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .background(
-                        if (true) {
+                        if (bookWithCards.coverUrl == null) {
                             MaterialTheme.colorScheme.errorContainer
                         } else {
                             Color.Transparent
                         }
                     )
             ) {
-//                imageUrl?.let {
-//                    AsyncImage(
-//                        model = imageUrl,
-//                        contentDescription = "image"
-//                    )
-//                }
+                bookWithCards.coverUrl?.let {
+                    AsyncImage(
+                        model = it,
+                        contentDescription = "image"
+                    )
+                }
             }
         }
 

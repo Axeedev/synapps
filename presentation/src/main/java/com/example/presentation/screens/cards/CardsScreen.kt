@@ -224,9 +224,7 @@ fun CardsScreen(
                         alreadySaved = if (state.currentCardIndex < currentState.size)
                             currentState.cards[state.currentCardIndex % currentState.size].isFavourite
                         else false,
-                        onSaveCardClick = {
-                            showBottomSheet = true
-                        }
+                        onSaveCardClick = {}
                     )
                     if (showBottomSheet) {
                         ModalBottomSheet(

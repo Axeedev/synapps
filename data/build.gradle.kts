@@ -39,8 +39,10 @@ android {
 }
 
 dependencies {
+    implementation(project(":data:api"))
     ksp(libs.androidx.hilt.compiler.v120)
     implementation(project(":domain"))
+    implementation(project(":presentation"))
     implementation(libs.logging.interceptor)
     implementation(libs.hilt.android)
     ksp(libs.hilt.android.compiler)
@@ -49,7 +51,6 @@ dependencies {
     implementation(libs.assisted.inject.annotations.dagger2)
     implementation(libs.androidx.hilt.work)
     implementation(libs.hilt.android)
-    implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.javax.inject)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)

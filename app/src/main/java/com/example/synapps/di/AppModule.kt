@@ -1,14 +1,10 @@
 package com.example.synapps.di
 
-import android.content.Context
-import androidx.work.WorkManager
-import com.example.data.repository.BooksRepositoryImpl
 import com.example.domain.repository.BooksRepository
+import com.example.impl.repository.BooksRepositoryImpl
 import dagger.Binds
 import dagger.Module
-import dagger.Provides
 import dagger.hilt.InstallIn
-import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 

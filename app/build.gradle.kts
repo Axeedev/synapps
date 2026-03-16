@@ -35,7 +35,8 @@ dependencies {
 
     implementation(project(":domain"))
     implementation(project(":presentation"))
-    implementation(project(":data"))
+    implementation(project(":data:impl"))
+    implementation(project(":data:api"))
     //room
     //hilt
     implementation(libs.hilt.android)

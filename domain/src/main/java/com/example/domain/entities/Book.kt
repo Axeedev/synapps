@@ -7,5 +7,6 @@ data class Book(
     val year: Int,
     val publisher: String,
     val authors: String,
-    val genres: String
+    val genres: String,
+    val coverUrl: String?
 )
