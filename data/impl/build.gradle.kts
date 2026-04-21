@@ -35,6 +35,7 @@ android {
 }
 
 dependencies {
+
     implementation(project(":data:api"))
     ksp(libs.androidx.hilt.compiler.v120)
     implementation(project(":domain"))

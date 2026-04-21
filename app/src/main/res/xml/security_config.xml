@@ -1,5 +1,5 @@
 <network-security-config>
     <domain-config cleartextTrafficPermitted="true">
-        <domain includeSubdomains="true">45.90.33.93</domain>
+        <domain includeSubdomains="true">194.226.49.127</domain>
     </domain-config>
 </network-security-config>

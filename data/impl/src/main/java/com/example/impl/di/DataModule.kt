@@ -6,6 +6,13 @@ import androidx.work.WorkManager
 import com.example.impl.local.BooksDao
 import com.example.impl.local.BooksDatabase
 import com.example.impl.remote.ApiService
+import com.example.impl.remote.Auth
+import com.example.impl.remote.AuthApiService
+import com.example.impl.remote.AuthRetrofit
+import com.example.impl.remote.Common
+import com.example.impl.remote.CommonRetrofit
+import com.example.impl.remote.tokens.AuthInterceptor
+import com.example.impl.remote.tokens.TokenAuthenticator
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -18,6 +25,7 @@ import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Converter
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
+import retrofit2.create
 import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
 
@@ -28,13 +36,14 @@ interface DataModule {
 
     companion object{
 
-        const val BASE_URL = "http://45.90.33.93:8123/api/v1/"
+        const val BASE_URL = "http://194.226.49.127:8123/api/v1/"
         @Provides
         @Singleton
         fun provideJson() = Json {
             coerceInputValues = true
             ignoreUnknownKeys = true
         }
+
         @Singleton
         @Provides
         fun provideDatabase(@ApplicationContext context: Context): BooksDatabase {
@@ -60,9 +69,37 @@ interface DataModule {
 
         @Provides
         @Singleton
-        fun provideRetrofit(
+        @Auth
+        fun provideAuthClient(
+            logging: HttpLoggingInterceptor
+        ): OkHttpClient {
+            return OkHttpClient.Builder()
+                .addInterceptor(logging)
+                .build()
+        }
+
+        @Provides
+        @Singleton
+        @Common
+        fun provideClient(
+            interceptor: HttpLoggingInterceptor,
+            authInterceptor: AuthInterceptor,
+            tokenAuthenticator: TokenAuthenticator
+        ): OkHttpClient {
+            return OkHttpClient.Builder()
+                .readTimeout(60, TimeUnit.MINUTES)
+                .addInterceptor(authInterceptor)
+                .authenticator(tokenAuthenticator)
+                .addInterceptor(interceptor)
+                .build()
+        }
+
+        @Provides
+        @Singleton
+        @AuthRetrofit
+        fun provideAuthRetrofit(
             converter: Converter.Factory,
-            client: OkHttpClient
+            @Auth client: OkHttpClient
         ): Retrofit {
             return Retrofit.Builder()
                 .baseUrl(BASE_URL)
@@ -73,23 +110,33 @@ interface DataModule {
 
         @Provides
         @Singleton
+        @CommonRetrofit
+        fun provideRetrofit(
+            converter: Converter.Factory,
+            @Common client: OkHttpClient
+        ): Retrofit {
+            return Retrofit.Builder()
+                .baseUrl(BASE_URL)
+                .client(client)
+                .addConverterFactory(converter)
+                .build()
+        }
+        @Provides
+        @Singleton
         fun provideInterceptor() = HttpLoggingInterceptor().apply {
             level = HttpLoggingInterceptor.Level.BODY
         }
 
         @Singleton
         @Provides
-        fun provideClient(
-            interceptor: HttpLoggingInterceptor
-        ) = OkHttpClient.Builder()
-            .readTimeout(360, TimeUnit.SECONDS)
-            .addInterceptor(interceptor)
-            .build()
+        fun provideApiService(@CommonRetrofit retrofit: Retrofit): ApiService {
+            return retrofit.create(ApiService::class.java)
+        }
 
         @Singleton
         @Provides
-        fun provideApiService(retrofit: Retrofit): ApiService {
-            return retrofit.create(ApiService::class.java)
+        fun provideAuthApiService(@AuthRetrofit retrofit: Retrofit): AuthApiService {
+            return retrofit.create()
         }
 
         @Singleton

@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import com.example.impl.auth.AuthRepository
 import com.example.impl.mappers.toEntity
 import com.example.impl.local.BooksDao
 import com.example.impl.local.dbmodels.BookEntity
@@ -22,6 +23,7 @@ class ExtractCardFromBookWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted workerParameters: WorkerParameters,
     private val apiService: ApiService,
+    private val authRepository: AuthRepository,
     private val dao: BooksDao,
     private val notificationsHelper: NotificationsHelper
 
@@ -30,12 +32,13 @@ class ExtractCardFromBookWorker @AssistedInject constructor(
     override suspend fun doWork(): Result {
         return withContext(Dispatchers.IO) {
             try {
+                authRepository.ensureAuth()
                 val id = inputData.getString(BOOK_ID) ?: return@withContext Result.failure()
                 val bookResponse = apiService.getCardsOfBook(bookId = id)
                 if (bookResponse.isSuccessful){
                     val responseBody = bookResponse.body() ?: return@withContext Result.failure()
                     responseBody.let {bookResponseBody ->
-                        when (val status = bookResponseBody.status) {
+                        when ( val status = bookResponseBody.status) {
                             BookStatus.IN_PROGRESS -> return@withContext Result.retry()
                             BookStatus.DONE -> {
                                 val book = BookEntity(
