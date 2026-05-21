@@ -6,6 +6,7 @@ import androidx.room.OnConflictStrategy.Companion.IGNORE
 import androidx.room.OnConflictStrategy.Companion.REPLACE
 import androidx.room.Query
 import com.example.impl.local.dbmodels.BookEntity
+import com.example.impl.local.dbmodels.BookWithFavCount
 import com.example.impl.local.dbmodels.CardCompilationCrossRef
 import com.example.impl.local.dbmodels.CardEntity
 import com.example.impl.local.dbmodels.CardWithBookEntity
@@ -73,6 +74,25 @@ interface BooksDao {
         OR title LIKE '%' || :query || '%'
     """)
     fun searchFavouriteCards(query: String) : Flow<List<CardWithBookEntity>>
+
+    @Query("""
+        SELECT 
+            b.bookId,
+            b.title,
+            b.editionNumber,
+            b.year,
+            b.publisher,
+            b.authors,
+            b.genres,
+            b.coverUrl,
+            COUNT(c.id) AS favouriteCount
+        FROM books b
+        LEFT JOIN cards c 
+            ON b.bookId = c.bookId 
+            AND c.isFavourite = 1
+        GROUP BY b.bookId
+    """)
+    fun getBooksWithFavouriteCount(): Flow<List<BookWithFavCount>>
 
     @Query("""
         SELECT cards.*, books.title, books.authors

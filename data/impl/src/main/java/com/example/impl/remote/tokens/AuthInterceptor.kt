@@ -13,13 +13,11 @@ class AuthInterceptor @Inject constructor(
     override fun intercept(chain: Interceptor.Chain): Response {
         val originalRequest = chain.request()
 
-        Log.d("AuthInterceptor", "intercept")
 
         val accessToken = runBlocking {
             tokenManager.getAccessWithDuration()
         }
 
-        Log.d("AuthInterceptor", "$accessToken")
 
         val newRequest = originalRequest.newBuilder().apply {
             accessToken.token?.let {

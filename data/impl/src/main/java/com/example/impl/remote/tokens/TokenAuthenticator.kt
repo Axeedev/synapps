@@ -1,6 +1,7 @@
 package com.example.impl.remote.tokens
 
 
+import android.util.Log
 import com.example.impl.remote.AuthApiService
 import kotlinx.coroutines.runBlocking
 import okhttp3.Authenticator
@@ -22,7 +23,9 @@ class TokenAuthenticator @Inject constructor(
 
         val newTokens = runBlocking {
             try {
-                val refreshTokenWithDuration = tokenManager.getRefreshWithDuration() ?: return@runBlocking null
+                val refreshTokenWithDuration = tokenManager.getRefreshWithDuration()
+                Log.d("TokenAuthenticator", "$refreshTokenWithDuration")
+
                 when{
                     refreshTokenWithDuration.refreshToken == null -> {
                         return@runBlocking null
@@ -34,6 +37,7 @@ class TokenAuthenticator @Inject constructor(
                         return@runBlocking null
                     }
                     else ->{
+                        Log.d("TokenAuthenticator", "here")
                         return@runBlocking authApi.refreshToken(RefreshDto(refreshTokenWithDuration.refreshToken)).body()
                     }
                 }

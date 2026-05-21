@@ -90,9 +90,7 @@ fun FavouritesScreen(
 ) {
     val state by viewModel.state.collectAsState()
     when (val currentState = state) {
-        FavouritesViewModel.FavouritesScreenState.Initial -> {
-
-        }
+        FavouritesViewModel.FavouritesScreenState.Initial -> {}
         is FavouritesViewModel.FavouritesScreenState.Loaded -> {
 
             val navController = rememberNavController()

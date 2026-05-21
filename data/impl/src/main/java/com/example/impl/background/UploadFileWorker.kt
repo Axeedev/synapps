@@ -38,17 +38,11 @@ class UploadFileWorker @AssistedInject constructor(
                 ?: return Result.failure()
 
             val uri = uriString.toUri()
-
-            Log.d("UploadWorker", "URI: $uriString")
-
-            // 1. авторизация
             authRepository.ensureAuth()
 
-            // 2. читаем файл безопасно
             val (fileName, fileBytes) = readFile(uri)
                 ?: return Result.failure()
 
-            // 3. multipart
             val requestBody = fileBytes.toRequestBody("application/pdf".toMediaType())
 
             val filePart = MultipartBody.Part.createFormData(
@@ -59,12 +53,7 @@ class UploadFileWorker @AssistedInject constructor(
 
             val response = apiService.uploadFile(listOf(filePart))
 
-            // 4. обработка ответа
             if (!response.isSuccessful) {
-                Log.e(
-                    "UploadWorker",
-                    "HTTP ${response.code()} ${response.errorBody()?.string()}"
-                )
                 return Result.failure()
             }
 
@@ -84,9 +73,6 @@ class UploadFileWorker @AssistedInject constructor(
         }
     }
 
-    /**
-     * Безопасное чтение файла (без OOM)
-     */
     private fun readFile(uri: Uri): Pair<String, ByteArray>? {
         return try {
             val fileName = uri.lastPathSegment ?: "document.pdf"
@@ -104,9 +90,6 @@ class UploadFileWorker @AssistedInject constructor(
         }
     }
 
-    /**
-     * запуск следующего воркера
-     */
     private fun enqueueExtractCards(bookId: String) {
         val workData = workDataOf(
             ExtractCardFromBookWorker.BOOK_ID to bookId

@@ -8,5 +8,6 @@ data class Book(
     val publisher: String,
     val authors: String,
     val genres: String,
-    val coverUrl: String?
+    val coverUrl: String?,
+    val favCount: Int = 0
 )

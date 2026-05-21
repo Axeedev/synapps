@@ -5,6 +5,7 @@ import com.example.domain.entities.Card
 import com.example.domain.entities.Compilation
 import com.example.domain.entities.Reference
 import com.example.impl.local.dbmodels.BookEntity
+import com.example.impl.local.dbmodels.BookWithFavCount
 import com.example.impl.local.dbmodels.CardEntity
 import com.example.impl.local.dbmodels.CardWithBookEntity
 import com.example.impl.local.dbmodels.CompilationEntity
@@ -35,6 +36,20 @@ import com.example.impl.remote.dtos.CardDto
 //    description = description
 //)
 
+
+
+
+fun BookWithFavCount.toBook() = Book(
+    id = bookId,
+    title = title,
+    editionNumber = editionNumber,
+    year = year,
+    publisher = publisher,
+    authors = authors,
+    genres = genres,
+    coverUrl = coverUrl,
+    favCount = favouriteCount
+)
 
 fun BookEntity.toBook() = Book(
     id = bookId,

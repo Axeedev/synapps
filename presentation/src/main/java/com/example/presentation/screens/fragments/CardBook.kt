@@ -37,7 +37,7 @@ import com.example.presentation.utils.toBookTitle
 @Composable
 fun CardBook(
     modifier: Modifier = Modifier,
-    bookWithCards: Book,
+    book: Book,
     onBookClicked: () -> Unit
 ) {
 
@@ -58,14 +58,14 @@ fun CardBook(
                     .size(width = 72.dp, height = 104.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .background(
-                        if (bookWithCards.coverUrl == null) {
+                        if (book.coverUrl == null) {
                             MaterialTheme.colorScheme.errorContainer
                         } else {
                             Color.Transparent
                         }
                     )
             ) {
-                bookWithCards.coverUrl?.let {
+                book.coverUrl?.let {
                     AsyncImage(
                         model = it,
                         contentDescription = "image"
@@ -80,7 +80,7 @@ fun CardBook(
             modifier = Modifier.padding(horizontal = 24.dp)
         ) {
 
-            bookWithCards.title.toBookTitle().forEachIndexed { index, string ->
+            book.title.toBookTitle().forEachIndexed { index, string ->
                 if (index == 0) {
                     Text(
                         text = string,
@@ -104,7 +104,7 @@ fun CardBook(
             Text(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                text = bookWithCards.authors,
+                text = book.authors,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 14.sp,
                 color = MaterialTheme.colorScheme.secondary
@@ -132,7 +132,7 @@ fun CardBook(
             )
             Spacer(modifier = Modifier.size(8.dp))
             Text(
-                text = "0 сохранённых",
+                text = "${book.favCount} сохранённых",
                 color = MaterialTheme.colorScheme.secondary,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium

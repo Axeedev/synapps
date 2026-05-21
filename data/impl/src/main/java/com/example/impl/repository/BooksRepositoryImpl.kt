@@ -43,7 +43,7 @@ class BooksRepositoryImpl @Inject constructor(
         return flow {
             emit(Resource.Loading)
             try {
-                val data = dao.getAllBooks().map { list ->
+                val data = dao.getBooksWithFavouriteCount().map { list ->
                     list.map {
                         it.toBook()
                     }
@@ -237,7 +237,6 @@ class BooksRepositoryImpl @Inject constructor(
     }
 
     override suspend fun uploadPdfFile(uri: String) {
-        Log.d("Books", uri)
         val request = OneTimeWorkRequestBuilder<UploadFileWorker>()
             .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
             .setInputData(
@@ -246,13 +245,11 @@ class BooksRepositoryImpl @Inject constructor(
                 )
             )
             .build()
-        Log.d("Books af", workManager.toString())
         workManager.enqueueUniqueWork(
             uniqueWorkName = "Upload file",
             existingWorkPolicy = ExistingWorkPolicy.REPLACE,
             request = request
         )
-        Log.d("uploadPdfFile", "enqueued")
     }
 
     override fun searchCompilations(query: String): Flow<List<Compilation>> {

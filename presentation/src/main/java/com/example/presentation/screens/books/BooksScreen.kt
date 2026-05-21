@@ -7,7 +7,6 @@ import android.os.Build
 import android.provider.OpenableColumns
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.result.contract.ActivityResultContracts.*
 import androidx.activity.result.contract.ActivityResultContracts.GetContent
 import androidx.compose.foundation.layout.Arrangement
@@ -117,7 +116,7 @@ fun BooksScreen(
                 ) {
                     items(currState.books, key = { it.id }) { book ->
                         CardBook(
-                            bookWithCards = book,
+                            book = book,
                             onBookClicked = {
                                 onBookClicked.invoke(book.id)
                             }
